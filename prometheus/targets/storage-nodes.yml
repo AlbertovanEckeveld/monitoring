@@ -1,13 +1,10 @@
-# Storage-nodes (node_exporter). Private IP's: die blijven gelijk na stop/start van de VM's.
-# 'instance' = hostnaam, zodat panels per host leesbaar zijn en de officiële Ceph-dashboards
-# (hosts-overview, host-details) node- en Ceph-metrics aan elkaar kunnen koppelen.
-# scripts/set-phase.sh zet alleen het label 'system'; hosts en IP's pas je hier aan.
-# Huidige fase: ceph
-- targets: ['172.31.46.179:9100']
-  labels: {system: ceph, instance: sue-poc-storage01}
-- targets: ['172.31.33.90:9100']
-  labels: {system: ceph, instance: sue-poc-storage02}
-- targets: ['172.31.33.88:9100']
-  labels: {system: ceph, instance: sue-poc-storage03}
-- targets: ['172.31.32.222:9100']
-  labels: {system: ceph, instance: sue-poc-storage04}
+# GEGENEREERD door scripts/gen-targets.sh uit hosts.md – niet met de hand aanpassen.
+# node_exporter op alle storage-nodes
+- targets: ['13.61.105.103:9100']
+  labels: {system: rustfs, instance: sue-poc-storage09}
+- targets: ['13.61.104.33:9100']
+  labels: {system: rustfs, instance: sue-poc-storage10}
+- targets: ['16.171.249.253:9100']
+  labels: {system: rustfs, instance: sue-poc-storage11}
+- targets: ['16.171.151.112:9100']
+  labels: {system: rustfs, instance: sue-poc-storage12}

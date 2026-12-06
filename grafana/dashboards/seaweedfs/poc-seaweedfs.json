@@ -5,7 +5,7 @@
     "storage-benchmark",
     "seaweedfs"
   ],
-  "description": "De meetpunten uit hoofdstuk 7 voor SeaweedFS (master, volume, filer, s3). Voor alle details: het officiële SeaweedFS-dashboard in deze map.",
+  "description": "De meetpunten uit hoofdstuk 7 voor SeaweedFS. Details: het officiële SeaweedFS-dashboard in deze map.",
   "editable": true,
   "graphTooltip": 1,
   "schemaVersion": 39,
@@ -22,21 +22,27 @@
   "weekStart": "",
   "links": [
     {
-      "title": "Ceph vs SeaweedFS",
+      "title": "Vergelijking",
       "type": "link",
       "url": "/d/storage-compare",
       "icon": "dashboard"
     },
     {
-      "title": "Ceph – kerncijfers PoC",
+      "title": "Ceph",
       "type": "link",
       "url": "/d/poc-ceph",
       "icon": "dashboard"
     },
     {
-      "title": "SeaweedFS – kerncijfers PoC",
+      "title": "SeaweedFS",
       "type": "link",
       "url": "/d/poc-seaweedfs",
+      "icon": "dashboard"
+    },
+    {
+      "title": "RustFS",
+      "type": "link",
+      "url": "/d/poc-rustfs",
       "icon": "dashboard"
     }
   ],
@@ -61,7 +67,7 @@
         },
         "enable": true,
         "iconColor": "orange",
-        "name": "SeaweedFS-runs",
+        "name": "Benchmark-runs",
         "target": {
           "type": "tags",
           "tags": [
@@ -225,7 +231,7 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "value",
+        "colorMode": "none",
         "graphMode": "none",
         "textMode": "value_and_name",
         "justifyMode": "auto",
@@ -302,7 +308,7 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "value",
+        "colorMode": "none",
         "graphMode": "none",
         "textMode": "value_and_name",
         "justifyMode": "auto",
@@ -379,7 +385,7 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "value",
+        "colorMode": "none",
         "graphMode": "none",
         "textMode": "value_and_name",
         "justifyMode": "auto",
@@ -456,7 +462,7 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "value",
+        "colorMode": "none",
         "graphMode": "none",
         "textMode": "value_and_name",
         "justifyMode": "auto",
@@ -522,7 +528,7 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "value",
+        "colorMode": "none",
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "auto",
@@ -679,7 +685,7 @@
     {
       "type": "stat",
       "title": "Read-only volumes",
-      "description": "Volle of beschadigde volumes. Kandidaten voor ec.encode.",
+      "description": "Volle of beschadigde volumes; kandidaten voor ec.encode.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -806,7 +812,7 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "value",
+        "colorMode": "none",
         "graphMode": "none",
         "textMode": "value_and_name",
         "justifyMode": "auto",
@@ -871,7 +877,7 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "value",
+        "colorMode": "none",
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "auto",
@@ -1062,6 +1068,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -1100,6 +1121,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -1250,6 +1286,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -1288,6 +1339,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -1334,7 +1400,7 @@
     {
       "type": "timeseries",
       "title": "S3-latency p50 / p99 per bewerking",
-      "description": "SeaweedFS heeft een histogram, Ceph niet. In de vergelijking wordt daarom het gemiddelde gebruikt.",
+      "description": "In de vergelijking wordt het gemiddelde gebruikt (Ceph heeft geen histogram).",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1428,6 +1494,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -1466,6 +1547,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -1616,6 +1712,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -1661,6 +1772,21 @@
           {
             "matcher": {
               "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
               "options": "^loadgen.*"
             },
             "properties": [
@@ -1699,7 +1825,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Time to first byte p99 (GET)",
+      "title": "Time to first byte p99",
       "description": "",
       "datasource": {
         "type": "prometheus",
@@ -1782,6 +1908,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -1820,6 +1961,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -1960,6 +2116,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -1998,6 +2169,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -2126,6 +2312,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -2164,6 +2365,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -2210,7 +2426,7 @@
     {
       "type": "timeseries",
       "title": "PUT-fasen p99",
-      "description": "Waar een PUT zijn tijd kwijt is (filer, volume-upload, ...).",
+      "description": "Waar een PUT zijn tijd kwijt is.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -2292,6 +2508,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -2330,6 +2561,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -2376,7 +2622,7 @@
     {
       "type": "timeseries",
       "title": "Lifecycle (TC5)",
-      "description": "Lifecycle-acties per minuut. H3: SeaweedFS kent geen transities, alleen expiratie.",
+      "description": "Acties per minuut. H3: geen transities, alleen expiratie.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -2458,6 +2704,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -2496,6 +2757,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -2637,6 +2913,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -2675,6 +2966,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -2803,6 +3109,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -2841,6 +3162,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -2887,7 +3223,7 @@
     {
       "type": "timeseries",
       "title": "Filer-store latency p99",
-      "description": "De metadata-opslag van de filer. H4: LIST direct na schrijven hangt hiervan af.",
+      "description": "H4: LIST direct na schrijven hangt van de filer-opslag af.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -2969,6 +3305,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -3007,6 +3358,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -3066,7 +3432,7 @@
     {
       "type": "timeseries",
       "title": "Volume-requests/s per server",
-      "description": "Ongelijke verdeling = scheve plaatsing van volumes.",
+      "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -3148,6 +3514,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -3186,6 +3567,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -3314,6 +3710,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -3352,6 +3763,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -3480,6 +3906,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -3518,6 +3959,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -3670,6 +4126,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -3708,6 +4179,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -3889,6 +4375,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -3927,6 +4428,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -4067,6 +4583,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -4105,6 +4636,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -4164,7 +4710,7 @@
     {
       "type": "timeseries",
       "title": "Under-replicated volumes",
-      "description": "Na uitval van een node. SeaweedFS herstelt dit niet vanzelf: 'volume.fix.replication' in weed shell (H6).",
+      "description": "SeaweedFS herstelt dit niet vanzelf: 'volume.fix.replication' in weed shell (H6).",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -4246,6 +4792,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -4284,6 +4845,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -4412,6 +4988,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -4450,6 +5041,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -4590,6 +5196,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -4628,6 +5249,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -4687,7 +5323,7 @@
     {
       "type": "timeseries",
       "title": "CPU per component",
-      "description": "Cores per weed-proces. Ceph heeft dit niet per daemon; vergelijk op hostniveau.",
+      "description": "Cores per weed-proces.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -4725,7 +5361,6 @@
           "color": {
             "mode": "palette-classic"
           },
-          "decimals": 2,
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -4734,7 +5369,8 @@
                 "value": null
               }
             ]
-          }
+          },
+          "decimals": 2
         },
         "overrides": [
           {
@@ -4763,6 +5399,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -4808,6 +5459,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -4936,6 +5602,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -4974,6 +5655,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -5102,6 +5798,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -5140,6 +5851,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -5237,7 +5963,6 @@
           "color": {
             "mode": "palette-classic"
           },
-          "max": 1,
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -5246,7 +5971,8 @@
                 "value": null
               }
             ]
-          }
+          },
+          "max": 1
         },
         "overrides": [
           {
@@ -5275,6 +6001,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -5320,6 +6061,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -5448,6 +6204,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -5486,6 +6257,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -5614,6 +6400,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -5652,6 +6453,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -5736,7 +6552,6 @@
           "color": {
             "mode": "palette-classic"
           },
-          "max": 1,
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -5745,7 +6560,8 @@
                 "value": null
               }
             ]
-          }
+          },
+          "max": 1
         },
         "overrides": [
           {
@@ -5774,6 +6590,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -5819,6 +6650,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -5959,6 +6805,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -5997,6 +6858,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]
@@ -6159,6 +7035,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "rustfs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "loadgen"
             },
             "properties": [
@@ -6197,6 +7088,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rustfs.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
                 }
               }
             ]

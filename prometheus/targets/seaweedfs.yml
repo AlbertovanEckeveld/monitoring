@@ -1,0 +1,3 @@
+# GEGENEREERD door scripts/gen-targets.sh uit hosts.md – niet met de hand aanpassen.
+# SeaweedFS met -metricsPort: master 9324 (eerste 3), volume 9325 (alle), filer 9326 + s3 9327 (eerste)
+[]

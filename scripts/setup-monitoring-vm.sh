@@ -5,7 +5,6 @@
 #   sudo ./scripts/setup-monitoring-vm.sh
 #
 # Opties:
-#   --phase ceph|seaweedfs  testfase (standaard: huidige fase, anders ceph)
 #   --ceph-branch NAAM      branch voor de Ceph-dashboards (standaard: squid)
 #   --hostname NAAM         naam waarmee nodes deze VM bereiken (standaard: hostname -f)
 #   --skip-dashboards       officiële dashboards niet (opnieuw) ophalen
@@ -15,7 +14,7 @@
 #   2. maakt .env met een willekeurig Grafana-wachtwoord (als die nog niet bestaat)
 #   3. zet deze VM als load-generator in prometheus/targets/node.yml (system=loadgen)
 #   4. haalt de officiële Ceph/SeaweedFS-dashboards op
-#   5. zet de testfase (scripts/set-phase.sh) en valideert de Prometheus-config
+#   5. genereert de targets uit hosts.md (scripts/gen-targets.sh) en valideert de Prometheus-config
 #   6. start de stack en wacht tot alles gezond is
 #   7. maakt een Grafana-service-account 'benchmark' en schrijft bench.env
 #      (GRAFANA_URL, GRAFANA_TOKEN, PUSHGATEWAY_URL), dat run-bench.sh automatisch inleest
@@ -27,10 +26,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-PHASE="" CEPH_BRANCH="squid" VM_HOST="" SKIP_DASH=0
+CEPH_BRANCH="squid" VM_HOST="" SKIP_DASH=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --phase)           PHASE="$2"; shift 2 ;;
     --ceph-branch)     CEPH_BRANCH="$2"; shift 2 ;;
     --hostname)        VM_HOST="$2"; shift 2 ;;
     --skip-dashboards) SKIP_DASH=1; shift ;;
@@ -129,15 +127,11 @@ else
   echo "overgeslagen"
 fi
 
-log "5/8 Testfase en Prometheus-config"
-if [[ -z "$PHASE" ]]; then
-  PHASE="$(sed -n 's/^# Huidige fase: //p' prometheus/targets/storage-nodes.yml 2>/dev/null || true)"
-  PHASE="${PHASE:-ceph}"
-fi
-NO_ANNOTATION=1 ./scripts/set-phase.sh "$PHASE"
+log "5/8 Targets (uit hosts.md) en Prometheus-config"
+./scripts/gen-targets.sh
 
 # Containers draaien als non-root (Prometheus: nobody, Loki: 10001): alles leesbaar maken
-chmod -R a+rX prometheus grafana loki
+chmod -R a+rX prometheus grafana loki otel
 
 PROM_IMAGE="$(awk '/image: prom\/prometheus:/ {print $2; exit}' docker-compose.yml)"
 docker run --rm -v "$ROOT/prometheus:/etc/prometheus:ro" --entrypoint promtool "$PROM_IMAGE" \
@@ -179,7 +173,7 @@ else
   umask 077
   cat > bench.env <<EOF
 # Gegenereerd door setup-monitoring-vm.sh (deze VM is ook de load-generator).
-# run-bench.sh en set-phase.sh lezen dit bestand automatisch in.
+# run-bench.sh en bench-rgw.sh lezen dit bestand automatisch in.
 GRAFANA_URL=http://localhost:3000
 GRAFANA_TOKEN=$TOKEN
 PUSHGATEWAY_URL=http://localhost:9091
@@ -190,7 +184,8 @@ fi
 
 log "8/8 Firewall"
 # 9100: node_exporter van deze VM, die Prometheus via de docker-bridge scrapet
-open_ports 3000 9090 9091 3100 9100
+# 4317/4318: OTLP van de RustFS-nodes naar de otel-collector
+open_ports 3000 9090 9091 3100 9100 4317 4318
 
 # Bestanden terug naar de gebruiker die sudo deed, zodat je ze zonder root kunt aanpassen
 if [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != root ]]; then
@@ -202,13 +197,11 @@ cat <<EOF
   Grafana:      http://$VM_HOST:3000   (gebruiker: $GRAFANA_ADMIN_USER, wachtwoord in .env)
   Prometheus:   http://$VM_HOST:9090/targets
   Loki (push):  http://$VM_HOST:3100/loki/api/v1/push
-  Fase:         $PHASE
+  OTLP (RustFS): http://$VM_HOST:4318
 
-Volgende stap: de 4 storage-nodes opzetten (vanaf deze VM):
-  for h in sue-poc-storage01 sue-poc-storage02 sue-poc-storage03 sue-poc-storage04; do
-    scp -r $ROOT/nodes "\$h":~/ && ssh -t "\$h" "sudo ~/nodes/setup-node.sh ceph $VM_HOST"
-  done
+Volgende stap: de storage-nodes opzetten (agents), zie README §0. Daarna per systeem:
+  ./scripts/setup-ceph.sh ...    ./scripts/setup-rustfs.sh ...
 
 Benchmarks draai je op deze VM: ./scripts/run-bench.sh ceph <testnaam> -- <commando>
-(warp voor S3-tests installeer je zelf: https://github.com/minio/warp/releases)
+(warp voor S3-tests: ./scripts/bench-rgw.sh --install-warp)
 EOF

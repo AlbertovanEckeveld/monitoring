@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-# Wissel de fase op een STORAGE-NODE (sue-poc-storage01-04): zet SYSTEM in .env
-# en herstart de agents, zodat de logs in Loki het juiste label 'system' krijgen.
+# Zet op een STORAGE-NODE het systeem in .env (SYSTEM) en herstart de agents,
+# zodat de logs in Loki het juiste label 'system' krijgen.
 #
-#   ./set-phase.sh ceph
-#   ./set-phase.sh seaweedfs     # direct na de snapshot-revert
+#   ./set-phase.sh ceph|seaweedfs|rustfs
 set -euo pipefail
 cd "$(dirname "$0")"
 
 PHASE="${1:-}"
-[[ "$PHASE" =~ ^(ceph|seaweedfs)$ ]] || { echo "Gebruik: $0 ceph|seaweedfs" >&2; exit 1; }
+[[ "$PHASE" =~ ^(ceph|seaweedfs|rustfs)$ ]] || { echo "Gebruik: $0 ceph|seaweedfs|rustfs" >&2; exit 1; }
 [[ -f .env ]] || cp .env.example .env
 
 if grep -q '^SYSTEM=' .env; then

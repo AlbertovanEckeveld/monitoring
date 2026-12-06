@@ -1,0 +1,60 @@
+# OpenTelemetry Collector op de monitoring-VM: ontvangt de metrics die RustFS via OTLP pusht
+# en biedt ze aan als Prometheus-metrics op :8889 (job 'rustfs' in prometheus.yml).
+# RustFS heeft geen eigen /metrics-endpoint; dit volgt de opzet van RustFS zelf
+# (.docker/observability/otel-collector-config.yaml in de RustFS-repo).
+#
+# Op elke RustFS-node (setup-rustfs.sh zet dit in /etc/default/rustfs):
+#   RUSTFS_OBS_ENDPOINT=http://<monitoring-vm>:4318
+#   OTEL_RESOURCE_ATTRIBUTES=rustfs.cluster.id=sue-poc-rustfs,host.name=<hostnaam>
+# Traces en logs worden aangenomen en weggegooid (logs komen al via Alloy/journald in Loki).
+
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 512
+    spike_limit_mib: 128
+  batch:
+    timeout: 1s
+  transform/metrics:
+    error_mode: ignore
+    metric_statements:
+      # zelfde correctie als in de RustFS-config: dubbel label op procesmetrics
+      - context: datapoint
+        statements:
+          - delete_key(attributes, "process_pid") where IsMatch(metric.name, "^rustfs_system_process_")
+
+exporters:
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    send_timestamps: true          # vereist door de RustFS-opslagmetrics (zie hun storage-metrics.md)
+    metric_expiration: 5m
+    # Namen exact zoals RustFS ze uitstuurt (geen _total/eenheid erachter geplakt),
+    # zodat ze overeenkomen met de RustFS-broncode en hun eigen dashboard.
+    translation_strategy: UnderscoreEscapingWithoutSuffixes
+    resource_constant_labels:      # worden labels: rustfs_cluster_id, host_name
+      included: ["rustfs.cluster.id", "host.name"]
+  nop:
+
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, transform/metrics, batch]
+      exporters: [prometheus]
+    traces:
+      receivers: [otlp]
+      exporters: [nop]
+    logs:
+      receivers: [otlp]
+      exporters: [nop]
+  telemetry:
+    logs:
+      level: warn

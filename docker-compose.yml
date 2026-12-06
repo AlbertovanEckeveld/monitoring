@@ -65,6 +65,17 @@ services:
       - prometheus
       - loki
 
+  # Ontvangt de OTLP-metrics van RustFS (push) en biedt ze aan als Prometheus-metrics op :8889
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.166.0
+    restart: unless-stopped
+    command: ["--config=/etc/otelcol/config.yml"]
+    volumes:
+      - ./otel/otel-collector.yml:/etc/otelcol/config.yml:ro
+    ports:
+      - "4317:4317"   # OTLP gRPC
+      - "4318:4318"   # OTLP HTTP (RUSTFS_OBS_ENDPOINT)
+
   # Metrics van de monitoring-VM, die ook de load-generator is (system=loadgen in targets/node.yml)
   node-exporter:
     image: prom/node-exporter:v1.9.1

@@ -1,5 +1,5 @@
-# Recording rules: alles geaggregeerd per 'system' (ceph | seaweedfs | loadgen), met voor
-# beide systemen dezelfde naam en eenheid. Het vergelijkingsdashboard en run-bench.sh
+# Recording rules: alles geaggregeerd per 'system' (ceph | seaweedfs | rustfs | loadgen), met voor
+# alle systemen dezelfde naam en eenheid. Het vergelijkingsdashboard en run-bench.sh
 # (samenvatting per run) gebruiken alleen deze reeksen.
 #
 # Schijven: alleen fysieke devices (geen partities, dm-/LVM of loop), anders
@@ -62,10 +62,12 @@ groups:
 
   # ------------------------------------------------------------------ S3-laag (serverkant)
   # Ceph: RGW-perf counters via ceph-exporter. SeaweedFS: metrics van 'weed s3'.
+  # RustFS: rustfs_s3_http_requests_total (alleen S3, niet het interne verkeer tussen de nodes)
+  #         en de rustfs_s3_*_duration_ms/size_bytes-histogrammen, via de otel-collector.
   # Verschillen in definitie (zie ook het dashboard):
-  #   - HEAD telt bij beide mee onder GET.
+  #   - HEAD telt bij alle drie mee onder GET.
   #   - Fouten: Ceph rgw_failed_req (elke request met foutcode, ook 4xx);
-  #     SeaweedFS: HTTP-status 4xx en 5xx. Beide zijn dus "alles wat niet slaagde".
+  #     SeaweedFS en RustFS: HTTP-status 4xx en 5xx. Dus overal "alles wat niet slaagde".
   - name: storage-compare-s3
     interval: 5s
     rules:
@@ -74,34 +76,42 @@ groups:
           sum by (system) (rate(ceph_rgw_req[30s]))
           or
           sum by (system) (rate(SeaweedFS_s3_request_total[30s]))
+          or
+          sum by (system) (rate(rustfs_s3_http_requests_total[30s]))
 
       - record: system:s3_requests_by_op:rate30s
         labels: {op: GET}
         expr: |
           sum by (system) (rate(ceph_rgw_op_get_obj_ops[30s]))
           or sum by (system) (rate(SeaweedFS_s3_request_total{type="GET"}[30s]))
+          or sum by (system) (rate(rustfs_s3_http_requests_total{method=~"GET|HEAD", op!~"(?i).*list.*"}[30s]))
       - record: system:s3_requests_by_op:rate30s
         labels: {op: PUT}
         expr: |
           sum by (system) (rate(ceph_rgw_op_put_obj_ops[30s]))
           or sum by (system) (rate(SeaweedFS_s3_request_total{type=~"PUT|POST"}[30s]))
+          or sum by (system) (rate(rustfs_s3_http_requests_total{method=~"PUT|POST"}[30s]))
       - record: system:s3_requests_by_op:rate30s
         labels: {op: DELETE}
         expr: |
           sum by (system) (rate(ceph_rgw_op_del_obj_ops[30s]))
           or sum by (system) (rate(SeaweedFS_s3_request_total{type="DELETE"}[30s]))
+          or sum by (system) (rate(rustfs_s3_http_requests_total{method="DELETE"}[30s]))
       - record: system:s3_requests_by_op:rate30s
         labels: {op: LIST}
         expr: |
           sum by (system) (rate(ceph_rgw_op_list_obj_ops[30s])) + sum by (system) (rate(ceph_rgw_op_list_buckets_ops[30s]))
           or sum by (system) (rate(SeaweedFS_s3_request_total{type="LIST"}[30s]))
+          or sum by (system) (rate(rustfs_s3_http_requests_total{op=~"(?i).*list.*"}[30s]))
 
       # 'or 0 * ...' zorgt dat er 0 staat in plaats van 'geen data' als er geen fouten zijn
       - record: system:s3_errors:rate30s
         expr: |
           sum by (system) (rate(ceph_rgw_failed_req[30s]))
           or sum by (system) (rate(SeaweedFS_s3_request_total{code=~"[45].."}[30s]))
+          or sum by (system) (rate(rustfs_s3_http_requests_total{outcome=~"4xx|5xx|service_error"}[30s]))
           or 0 * sum by (system) (rate(SeaweedFS_s3_request_total[30s]))
+          or 0 * sum by (system) (rate(rustfs_s3_http_requests_total[30s]))
 
       - record: system:s3_error:ratio
         expr: system:s3_errors:rate30s / (system:s3_requests:rate30s > 0)
@@ -116,6 +126,9 @@ groups:
           or
           sum by (system) (rate(SeaweedFS_s3_request_seconds_sum{type="GET"}[30s]))
             / (sum by (system) (rate(SeaweedFS_s3_request_seconds_count{type="GET"}[30s])) > 0)
+          or
+          sum by (system) (rate(rustfs_s3_get_object_duration_ms_sum[30s])) / 1000
+            / (sum by (system) (rate(rustfs_s3_get_object_duration_ms_count[30s])) > 0)
       - record: system:s3_latency_avg_seconds
         labels: {op: PUT}
         expr: |
@@ -124,6 +137,9 @@ groups:
           or
           sum by (system) (rate(SeaweedFS_s3_request_seconds_sum{type="PUT"}[30s]))
             / (sum by (system) (rate(SeaweedFS_s3_request_seconds_count{type="PUT"}[30s])) > 0)
+          or
+          sum by (system) (rate(rustfs_s3_put_object_duration_ms_sum[30s])) / 1000
+            / (sum by (system) (rate(rustfs_s3_put_object_duration_ms_count[30s])) > 0)
       - record: system:s3_latency_avg_seconds
         labels: {op: DELETE}
         expr: |
@@ -132,6 +148,9 @@ groups:
           or
           sum by (system) (rate(SeaweedFS_s3_request_seconds_sum{type="DELETE"}[30s]))
             / (sum by (system) (rate(SeaweedFS_s3_request_seconds_count{type="DELETE"}[30s])) > 0)
+          or
+          sum by (system) (rate(rustfs_s3_delete_object_duration_ms_sum[30s])) / 1000
+            / (sum by (system) (rate(rustfs_s3_delete_object_duration_ms_count[30s])) > 0)
       - record: system:s3_latency_avg_seconds
         labels: {op: LIST}
         expr: |
@@ -140,6 +159,9 @@ groups:
           or
           sum by (system) (rate(SeaweedFS_s3_request_seconds_sum{type="LIST"}[30s]))
             / (sum by (system) (rate(SeaweedFS_s3_request_seconds_count{type="LIST"}[30s])) > 0)
+          or
+          sum by (system) (rate(rustfs_s3_list_objects_duration_ms_sum[30s])) / 1000
+            / (sum by (system) (rate(rustfs_s3_list_objects_duration_ms_count[30s])) > 0)
 
       # S3-payload: in = door clients geschreven, out = door clients gelezen
       - record: system:s3_bytes:rate30s
@@ -147,11 +169,13 @@ groups:
         expr: |
           sum by (system) (rate(ceph_rgw_op_put_obj_bytes[30s]))
           or sum by (system) (rate(SeaweedFS_s3_bucket_traffic_received_bytes_total[30s]))
+          or sum by (system) (rate(rustfs_s3_put_object_size_bytes_sum[30s]))
       - record: system:s3_bytes:rate30s
         labels: {direction: out}
         expr: |
           sum by (system) (rate(ceph_rgw_op_get_obj_bytes[30s]))
           or sum by (system) (rate(SeaweedFS_s3_bucket_traffic_sent_bytes_total[30s]))
+          or sum by (system) (rate(rustfs_s3_get_object_size_bytes_sum[30s]))
 
   # ------------------------------------------------------------------ afgeleide verhoudingen
   - name: storage-compare-ratios
@@ -166,7 +190,8 @@ groups:
         expr: system:node_memory_used_bytes:sum / 2^30 / (system:s3_requests:rate30s > 10) * 1000
 
       # Write amplification = bytes naar disk / bytes die clients via S3 schrijven.
-      # Verwachting: ~1,5 bij Ceph EC 4+2, ~2 bij SeaweedFS replicatie 001 (plus metadata/WAL).
+      # Verwachting: ~1,5 bij Ceph EC 4+2, ~2 bij SeaweedFS replicatie 001, RustFS volgens EC-pariteit
+      # (bv. EC:4 op 8 schijven ≈ 2) – plus metadata/WAL.
       - record: system:write_amplification_s3:ratio
         expr: |
           system:node_disk_written_bytes:rate30s
@@ -185,15 +210,19 @@ groups:
       # TC4: gemeten opslagverhouding = ruw gebruikt / logisch opgeslagen.
       # Ceph: cluster-breed ruw gebruik vs. som 'stored' van alle pools.
       # SeaweedFS: fysieke vs. logische bucketgrootte (fysiek = incl. replica's).
+      # RustFS: ruw gebruik van alle schijven vs. totale objectgrootte (cluster-breed; elke node
+      #         rapporteert het, daarom max).
       - record: system:storage_raw_used_bytes
         expr: |
           max by (system) (ceph_cluster_total_used_raw_bytes)
           or sum by (system) (max by (system, bucket) (SeaweedFS_s3_bucket_physical_size_bytes))
+          or max by (system) (rustfs_cluster_capacity_used_bytes)
 
       - record: system:storage_logical_bytes
         expr: |
           sum by (system) (max by (system, pool_id) (ceph_pool_stored))
           or sum by (system) (max by (system, bucket) (SeaweedFS_s3_bucket_size_bytes))
+          or max by (system) (rustfs_cluster_usage_objects_total_bytes)
 
       - record: system:storage_efficiency:ratio
         expr: system:storage_raw_used_bytes / (system:storage_logical_bytes > 1e8)
@@ -202,8 +231,14 @@ groups:
         expr: |
           sum by (system) (max by (system, pool_id) (ceph_pool_objects * on (pool_id) group_left (name) ceph_pool_metadata{name=~".*rgw.buckets.data"}))
           or sum by (system) (max by (system, bucket) (SeaweedFS_s3_bucket_object_count))
+          or max by (system) (rustfs_cluster_usage_objects_count)
 
       # Beschikbaarheid van de componenten (scrape-targets) per systeem, 0-1.
       # Bij een node-uitval (T6) zakt dit; de standby-mgr van Ceph telt als UP.
+      # RustFS heeft één target (de collector); daar telt node_exporter per node.
       - record: system:targets_up:ratio
-        expr: avg by (system) (up{job=~"node|ceph|ceph-exporter|seaweedfs", system=~"ceph|seaweedfs"})
+        expr: avg by (system) (up{job=~"node|ceph|ceph-exporter|seaweedfs|rustfs", system=~"ceph|seaweedfs|rustfs"})
+
+      # RustFS: schijven online/offline (cluster-breed) – voor T6 (uitval node/schijf)
+      - record: system:drives_offline:max
+        expr: max by (system) (rustfs_cluster_health_drives_offline_count)

@@ -3,3 +3,5 @@ results/*
 !results/.gitkeep
 bench.env
 ceph-s3.env
+*-s3.env
+__pycache__/

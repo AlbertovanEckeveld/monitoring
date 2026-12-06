@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Rol Ceph (cephadm) in één keer uit op sue-poc-storage01-04. Veilig om opnieuw te draaien.
+# Rol Ceph (cephadm) in één keer uit op de Ceph-nodes uit hosts.md (systeem 'ceph'). Veilig om opnieuw te draaien.
 # Draai dit vanaf je laptop of de monitoring-VM: alles gaat via SSH (met sudo) naar de storage-nodes.
 #
 #   ./scripts/setup-ceph.sh [opties]
 #
 # Opties:
-#   --hosts BESTAND   regels "naam: ip" (standaard: hosts.md); alleen sue-poc-storage* wordt gebruikt,
+#   --hosts BESTAND   standaard hosts.md; alleen hosts met systeem 'ceph' en een IP worden gebruikt,
 #                     de eerste is de bootstrap-node
 #   --user NAAM       SSH-gebruiker met sudo (standaard: $SSH_USER, anders ubuntu)
 #   -i BESTAND        SSH-sleutel
@@ -26,11 +26,11 @@
 #   3. de cephadm-SSH-sleutel op de andere nodes zetten en ze aan het cluster toevoegen
 #   4. 3 mons, mgr op 01+02 (zie prometheus/targets/ceph-mgr.yml), OSD's op alle vrije schijven,
 #      mgr/prometheus (scrape-interval 5s), ceph-exporter en RGW op poort 8080
-#   5. wacht op de OSD's en RGW en schrijft ceph-s3.env (endpoint + S3-sleutels voor warp)
+#   5. wacht op de OSD's en RGW en schrijft ceph-s3.env (publiek endpoint + S3-sleutels voor warp)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-HOSTS_FILE="$ROOT/hosts.md" SSH_USER="${SSH_USER:-ubuntu}" SSH_KEY="" RELEASE="squid" RGW=1
+SSH_USER="${SSH_USER:-ubuntu}" SSH_KEY="" RELEASE="squid" RGW=1
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --hosts)   HOSTS_FILE="$2"; shift 2 ;;
@@ -57,13 +57,11 @@ rsh() {
 }
 
 # ------------------------------------------------------------------ hosts lezen
-[[ -f "$HOSTS_FILE" ]] || { echo "Niet gevonden: $HOSTS_FILE" >&2; exit 1; }
+export HOSTS_FILE
+. "$ROOT/scripts/lib-hosts.sh"
 NAMES=() PUB=()
-while IFS=': ' read -r name ip || [[ -n "$name" ]]; do
-  [[ "$name" == sue-poc-storage* && -n "$ip" ]] || continue
-  NAMES+=("$name"); PUB+=("$ip")
-done < <(tr -d '\r' < "$HOSTS_FILE" | sed 's/^[-* ]*//; s/`//g')
-(( ${#NAMES[@]} >= 3 )) || { echo "Minstens 3 storage-nodes nodig in $HOSTS_FILE, gevonden: ${#NAMES[@]}" >&2; exit 1; }
+while read -r name ip; do NAMES+=("$name"); PUB+=("$ip"); done < <(hosts_of ceph)
+(( ${#NAMES[@]} >= 3 )) || { echo "Minstens 3 Ceph-nodes met IP nodig in $HOSTS_FILE, gevonden: ${#NAMES[@]}" >&2; exit 1; }
 BOOT_PUB="${PUB[0]}"
 
 # ------------------------------------------------------------------ 1. nodes voorbereiden
@@ -222,7 +220,7 @@ KEYS=""
 log "5/5 Klaar"
 if (( RGW )) && [[ -n "$KEYS" ]]; then
   ENV_FILE="$ROOT/ceph-s3.env"
-  ( umask 077; { echo "S3_ENDPOINT=${PRIV[0]}:8080"; echo "$KEYS"; } > "$ENV_FILE" )
+  ( umask 077; { echo "S3_ENDPOINT=${PUB[0]}:8080"; echo "$KEYS"; } > "$ENV_FILE" )
   echo "S3-gegevens voor warp staan in $ENV_FILE (niet in git)."
 fi
 cat <<EOF

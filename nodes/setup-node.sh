@@ -2,10 +2,10 @@
 # Zet een STORAGE-NODE (sue-poc-storage01-04) op. Idempotent.
 # (De monitoring-VM is ook de load-generator; die zet je op met scripts/setup-monitoring-vm.sh.)
 #
-#   sudo ./setup-node.sh <ceph|seaweedfs> <monitoring-vm-host>
+#   sudo ./setup-node.sh <ceph|seaweedfs|rustfs> <monitoring-vm-host>
 #
 # Voorbeeld:
-#   sudo ./setup-node.sh ceph monitoring-vm        # vóór de snapshot
+#   sudo ./setup-node.sh rustfs 13.60.74.27   # systeem van deze node + IP van de monitoring-VM
 #
 # Wat het doet:
 #   1. installeert docker (+ compose-plugin), chrony en curl
@@ -15,15 +15,14 @@
 #   5. controleert dat poort 9100 vrij is (geen node-exporter van cephadm)
 #   6. start node_exporter + Alloy via ./set-phase.sh
 #
-# Draai dit VÓÓR de snapshot. Na de snapshot-revert alleen: ./set-phase.sh seaweedfs
 set -euo pipefail
 
 [[ $EUID -eq 0 ]] || exec sudo "$0" "$@"
 cd "$(dirname "$0")"
 
 ROLE="${1:-}" MON="${2:-}"
-if [[ ! "$ROLE" =~ ^(ceph|seaweedfs)$ || -z "$MON" ]]; then
-  sed -n '2,19p' "$0"; exit 1
+if [[ ! "$ROLE" =~ ^(ceph|seaweedfs|rustfs)$ || -z "$MON" ]]; then
+  sed -n '2,17p' "$0"; exit 1
 fi
 
 log()  { printf '\n\033[1m== %s\033[0m\n' "$*"; }
@@ -116,5 +115,5 @@ docker compose ps
 cat <<EOF
 
 Klaar. Controleer op http://$MON:9090/targets dat $(hostname) UP is.
-Als alle 4 nodes UP zijn, kun je de snapshot maken.
+Controleer dat alle nodes van dit systeem UP zijn in Prometheus.
 EOF

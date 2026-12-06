@@ -51,7 +51,7 @@ done
 [[ "${1:-}" == "--" ]] || usage
 shift
 
-[[ "$SYSTEM" =~ ^(ceph|seaweedfs)$ ]] || { echo "system moet ceph of seaweedfs zijn" >&2; exit 1; }
+[[ "$SYSTEM" =~ ^(ceph|seaweedfs|rustfs)$ ]] || { echo "system moet ceph, seaweedfs of rustfs zijn" >&2; exit 1; }
 [[ "$NAME" =~ ^[A-Za-z0-9._-]+$ ]]    || { echo "testnaam: alleen letters, cijfers, . _ -" >&2; exit 1; }
 [[ "$REP" =~ ^[0-9]+$ && "$WARMUP" =~ ^[0-9]+$ ]] || { echo "--rep en --warmup moeten getallen zijn" >&2; exit 1; }
 PROMETHEUS_URL="${PROMETHEUS_URL:-http://localhost:9090}"

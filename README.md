@@ -1,116 +1,116 @@
-# Ceph vs SeaweedFS – monitoring-stack
+# Ceph vs SeaweedFS vs RustFS – monitoring-stack
+
+Drie object-storage-systemen, elk op eigen nodes, gemeten met dezelfde meetlat. Alleen S3 wordt getest.
+
+| Nodes | Systeem | Installatie |
+|---|---|---|
+| sue-poc-storage01–04 | Ceph (cephadm, RGW) | `scripts/setup-ceph.sh` |
+| sue-poc-storage05–08 | SeaweedFS | handmatig (zie §2) |
+| sue-poc-storage09–12 | RustFS (gedistribueerd, EC) | `scripts/setup-rustfs.sh` |
+| sue-poc-monitoring | Prometheus, Grafana, Loki, otel-collector, loadgenerator | `scripts/setup-monitoring-vm.sh` |
 
 ```
 monitoring/
-├── docker-compose.yml          # monitoring-VM (= load-generator): Prometheus, Grafana, Pushgateway, Loki, node_exporter
-├── .env.example                # Grafana-wachtwoord, retentie
+├── hosts.md                    # ENIGE plek met hosts, publieke IP's en systeem per node
+├── docker-compose.yml          # monitoring-VM: Prometheus, Grafana, Pushgateway, Loki, otel-collector, node_exporter
+├── otel/otel-collector.yml     # ontvangt de OTLP-metrics van RustFS, biedt ze aan op :8889
 ├── prometheus/
 │   ├── prometheus.yml          # scrape-jobs
-│   ├── targets/*.yml           # private IP's + instance=hostnaam (live herladen); *.yml.disabled = andere fase
-│   │   └── storage-nodes.yml   # label 'system' wordt gezet door scripts/set-phase.sh
+│   ├── targets/*.yml           # GEGENEREERD door scripts/gen-targets.sh uit hosts.md (live herladen)
 │   └── rules/compare.yml       # recording rules per 'system': S3, resources, verhoudingen, opslag
 ├── grafana/
 │   ├── provisioning/           # datasources + dashboard-provider
+│   ├── generator/              # bron van de PoC-dashboards: ./grafana/generator/build.sh
 │   └── dashboards/
-│       ├── vergelijking/       # Ceph vs SeaweedFS: per test (mediaan) en als tijdreeks
-│       ├── ceph/               # poc-ceph.json (kerncijfers) + officiële dashboards (fetch-dashboards.sh)
-│       └── seaweedfs/          # poc-seaweedfs.json (kerncijfers) + officieel dashboard (fetch-dashboards.sh)
+│       ├── vergelijking/       # Ceph vs SeaweedFS vs RustFS: per test (mediaan) en als tijdreeks
+│       ├── ceph/               # poc-ceph.json + officiële dashboards (fetch-dashboards.sh)
+│       ├── seaweedfs/          # poc-seaweedfs.json + officieel dashboard
+│       └── rustfs/             # poc-rustfs.json + officieel dashboard
 ├── loki/loki.yml
-├── nodes/                      # agents voor de storage-nodes
-│   ├── docker-compose.yml      # node_exporter + Grafana Alloy
-│   ├── config.alloy
-│   ├── setup-node.sh           # storage-node in één keer opzetten
-│   └── set-phase.sh            # SYSTEM-label wisselen + agents (her)starten
+├── nodes/                      # agents voor elke storage-node: node_exporter + Grafana Alloy
+│   ├── setup-node.sh           # sudo ./setup-node.sh <ceph|seaweedfs|rustfs> <ip-monitoring-vm>
+│   └── set-phase.sh            # systeem-label van de node zetten + agents (her)starten
 └── scripts/
+    ├── gen-targets.sh          # Prometheus-targets + S3-endpoints uit hosts.md
     ├── setup-monitoring-vm.sh  # monitoring-VM in één keer opzetten
-    ├── set-phase.sh            # fase wisselen: ceph | seaweedfs
-    ├── fetch-dashboards.sh     # officiële Ceph/SeaweedFS-dashboards ophalen
-    ├── setup-ceph.sh           # Ceph met cephadm uitrollen op de storage-nodes
-    └── run-bench.sh            # benchmark + Grafana-annotatie + serversamenvatting naar Pushgateway
+    ├── setup-ceph.sh           # Ceph uitrollen op de Ceph-nodes
+    ├── setup-rustfs.sh         # RustFS uitrollen op de RustFS-nodes
+    ├── fetch-dashboards.sh     # officiële dashboards ophalen
+    ├── bench-rgw.sh            # S3-testmatrix (warp): put/get/mixed/tc6 x K1-K4 x herhalingen
+    └── run-bench.sh            # één benchmark + annotatie + serversamenvatting naar Pushgateway
 ```
+
+## 0. IP's bijhouden: `hosts.md`
+
+Zonder Elastic IP's krijgen de VM's na stop/start nieuwe publieke IP's. Pas dan alleen `hosts.md` aan
+(`naam: ip systeem`, onbekend = `?`) en draai:
+```bash
+./scripts/gen-targets.sh     # schrijft prometheus/targets/*.yml en S3_ENDPOINT in <systeem>-s3.env
+```
+Draai je dit lokaal, kopieer de wijzigingen daarna naar de monitoring-VM (of `git pull` daar).
+Prometheus pikt de targets binnen enkele seconden op. Bij RustFS moet ook `RUSTFS_OBS_ENDPOINT`
+mee als het IP van de monitoring-VM verandert: draai dan `setup-rustfs.sh` opnieuw.
+
+Bewuste keuze voor de testfase: alles van buiten (metrics, S3, OTLP) gaat via de **publieke** IP's.
+Het verkeer **binnen** een cluster (Ceph-mons, RustFS-nodes onderling) gaat via de private IP's.
+
+**Security group**: tussen de nodes van één cluster alles; van de monitoring-VM naar de nodes 9100
+(node_exporter), 9283/9926 (Ceph), 9324–9327 (SeaweedFS), 8080/8333/9000 (S3); van de RustFS-nodes
+naar de monitoring-VM 4318 (OTLP).
 
 ## 1. Monitoring-VM (is ook de load-generator)
 
 De benchmarks draaien op de monitoring-VM zelf. De node_exporter van deze VM krijgt het label
-`system=loadgen`. Daaruit komt het client-verkeer voor de write amplification.
-
-Eén commando zet alles op:
-- docker, chrony en fio;
-- `.env` met een willekeurig wachtwoord;
-- de dashboards en de testfase;
-- de stack;
-- een Grafana-token (`bench.env`);
-- de firewall-poorten.
-
-Je kunt het veilig opnieuw draaien.
+`system=loadgen`.
 
 ```bash
-sudo ./scripts/setup-monitoring-vm.sh
+sudo ./scripts/setup-monitoring-vm.sh     # veilig om opnieuw te draaien
 ```
+Dit installeert docker, chrony en fio, maakt `.env`, haalt de dashboards op, genereert de targets,
+start de stack (ook de otel-collector), maakt een Grafana-token (`bench.env`) en opent de poorten.
+Opties: `--ceph-branch squid`, `--hostname <naam>`, `--skip-dashboards`.
 
-Opties: `--phase ceph|seaweedfs`, `--ceph-branch squid`, `--hostname <naam>`, `--skip-dashboards`.
-
-- Grafana: `http://<vm>:3000`, Prometheus: `:9090`, Pushgateway: `:9091`
+- Grafana: `http://<vm>:3000`, Prometheus: `:9090`, Pushgateway: `:9091`, OTLP: `:4318`
 - Controleer in Prometheus onder **Status → Targets** dat alles `UP` is.
-- De monitoring-VM wordt **nooit** teruggezet naar een snapshot. Daar staan de meetdata van beide fases.
 
-## 2. Testverloop: dezelfde 4 hosts, eerst Ceph, dan SeaweedFS
+## 2. Storage-nodes en systemen
 
-De hosts `sue-poc-storage01` t/m `04` draaien de systemen **na elkaar**. Het label
-`system` van deze hosts wordt per fase gezet met `scripts/set-phase.sh`. De metrics van
-Ceph blijven daardoor gewoon bewaard onder `system="ceph"` als je overstapt.
-
-### Stap 0 – Basis-image (vóór de snapshot)
-
-Kopieer de map `nodes/` naar elke storage-node en zet de node op. Vanaf de monitoring-VM bijvoorbeeld:
+### Agents op elke storage-node
 ```bash
-MON=$(hostname -f)
-for h in sue-poc-storage01 sue-poc-storage02 sue-poc-storage03 sue-poc-storage04; do
-  scp -r nodes "$h":~/ && ssh -t "$h" "sudo ~/nodes/setup-node.sh ceph $MON"
+MON=<publiek-ip-monitoring-vm>
+for h in <ip-node> ...; do          # per systeem met het juiste systeem-argument
+  scp -r nodes ubuntu@$h:~/ && ssh -t ubuntu@$h "sudo ~/nodes/setup-node.sh rustfs $MON"
 done
 ```
-`setup-node.sh` installeert docker en chrony, schrijft `.env` en opent de poorten 9100 en 9324-9327.
-Het controleert ook dat poort 9100 vrij is en start node_exporter en Alloy.
+`setup-node.sh` installeert docker en chrony, opent 9100 en 9324-9327 en start node_exporter en Alloy
+(logs naar Loki met label `system`).
 
-Controleer dat de nodes `UP` zijn in Prometheus. **Maak daarna de snapshot.** Zo hebben
-beide systemen exact dezelfde node_exporter en hoeven de agents na de revert niet opnieuw te worden geïnstalleerd.
-
-### Stap 1 – Ceph (cephadm)
-
-Monitoring-VM: `./scripts/set-phase.sh ceph` (staat al zo als je net begonnen bent).
-
-Automatisch, vanaf je laptop of de monitoring-VM (leest de IP's uit `hosts.md`, werkt via SSH + sudo):
+### Ceph (01–04)
 ```bash
-./scripts/setup-ceph.sh --user ubuntu -i ~/.ssh/sue-poc.pem
+./scripts/setup-ceph.sh --user ubuntu -i ~/.ssh/<sleutel>.pem
 ```
-Dit voert de stappen hieronder uit en gebruikt daarbij de **private** IP's van de nodes. Daarna schrijft het
-`ceph-s3.env` (RGW-endpoint en S3-sleutels voor warp). Elke node heeft een lege schijf nodig voor de OSD's.
+Gebruikt alleen de hosts met systeem `ceph` uit `hosts.md`. Bootstrap met `--skip-monitoring-stack`
+(poort 9100 blijft van onze node_exporter), mgr op de eerste twee nodes, OSD's op alle lege schijven,
+mgr/prometheus en ceph-exporter, RGW op 8080. Schrijft `ceph-s3.env`.
 
-Handmatig komt het hierop neer:
+### RustFS (09–12)
 ```bash
-cephadm bootstrap --mon-ip <ip-storage01> --skip-monitoring-stack   # GEEN eigen node-exporter op 9100
-ceph orch host add sue-poc-storage02 <ip>   # ... t/m 04
-ceph orch apply mgr --placement="sue-poc-storage01,sue-poc-storage02"   # komt overeen met targets/ceph-mgr.yml
-ceph orch apply osd --all-available-devices
-ceph mgr module enable prometheus
-ceph config set mgr mgr/prometheus/scrape_interval 5
-ceph orch apply ceph-exporter
+./scripts/setup-rustfs.sh -i ~/.ssh/<sleutel>.pem              # inventaris: laat schijven en plan zien
+./scripts/setup-rustfs.sh -i ~/.ssh/<sleutel>.pem --format     # formatteert lege schijven en installeert
 ```
-Heb je al gebootstrapt zonder `--skip-monitoring-stack`? Voer dan `ceph orch rm node-exporter`
-uit (en eventueel `prometheus`, `grafana` en `alertmanager`), anders bezet cephadm poort 9100.
+- Elke node heeft **evenveel lege data-schijven** nodig (extra EBS-volumes). Het script stopt als dat niet zo is.
+- Installeert de officiële binary (standaard 1.0.7) als systemd-service, met
+  `RUSTFS_VOLUMES=http://sue-poc-storage{09...12}:9000/data/rustfs{1...N}` (één erasure-coded cluster).
+- Metrics: RustFS heeft geen `/metrics`-endpoint maar pusht **OTLP** naar de otel-collector op de
+  monitoring-VM (`RUSTFS_OBS_ENDPOINT`, elke 5 s). Prometheus scrapet de collector (job `rustfs`).
+- EC-pariteit: standaard kiest RustFS zelf (bij 8 schijven meestal EC:4, factor 2). Vastzetten met
+  `--parity N`. Het gebruikte schema staat in het RustFS-dashboard; leg het vast in tabel 7.3.
+- Schrijft `rustfs-s3.env` met **alle** nodes als endpoint; warp verdeelt de requests zelf (§7.5).
 
-Draai de tests met `./scripts/run-bench.sh ceph <testnaam> -- ...` (zie §3).
-
-### Stap 2 – Snapshot terugzetten, SeaweedFS
-
-1. Zet de 4 storage-nodes terug naar de snapshot. **De monitoring-VM niet terugzetten.**
-2. Monitoring-VM: `./scripts/set-phase.sh seaweedfs`.
-   Dit schakelt de Ceph-targets uit, de SeaweedFS-targets in en zet de storage-nodes op `system="seaweedfs"`.
-3. Op elke storage-node: `cd nodes && ./set-phase.sh seaweedfs`.
-   Dit zet de klok gelijk (na een revert loopt die achter) en het log-label in Loki.
-4. Installeer SeaweedFS en start elk component met `-metricsPort`. De poorten en de verdeling over de hosts staan in
-   `prometheus/targets/seaweedfs.yml` (master 01-03, volume 01-04, filer + s3 op 01). Pas dat bestand aan als jullie het anders uitrollen.
-5. Draai dezelfde tests met `./scripts/run-bench.sh seaweedfs <testnaam> -- ...`.
+### SeaweedFS (05–08)
+Nog handmatig. Start elk component met `-metricsPort`: master 9324 (eerste 3 nodes), volume 9325
+(alle), filer 9326 en s3 9327 (eerste node); S3 op 8333. Maak `seaweedfs-s3.env` met
+`S3_ENDPOINT=`, `S3_ACCESS_KEY=`, `S3_SECRET_KEY=` en draai `gen-targets.sh`.
 
 ### Vergelijken
 
@@ -118,23 +118,52 @@ Let op: de monitoring-VM genereert de load en verwerkt tegelijk de metrics en lo
 Kijk tijdens zware runs in het vergelijkingsdashboard naar de CPU van `loadgen`. Zit die
 tegen 100%, dan meet je de load-generator en niet het storagesysteem.
 
-Omdat de fases na elkaar lopen, zie je in de tijdgrafieken per tijdvak maar één systeem.
-Er zijn drie dashboards (onderling gelinkt, Ceph = blauw, SeaweedFS = oranje):
+Benchmarks draai je na elkaar (één loadgenerator), dus in de tijdgrafieken is per tijdvak één systeem belast.
+Er zijn vier dashboards (onderling gelinkt; Ceph = blauw, SeaweedFS = oranje, RustFS = paars):
 
 | Dashboard | Waarvoor |
 |---|---|
-| **Ceph vs SeaweedFS – vergelijking** | Per test naast elkaar: req/s, fouten, latency, CPU-cores en geheugen per 1.000 req/s, write amplification, opslagverhouding (TC4), beschikbaarheid en herstel. Mediaan, min en max over de herhalingen. |
+| **Ceph vs SeaweedFS vs RustFS – vergelijking** | Per test naast elkaar: req/s, fouten, latency, CPU-cores en geheugen per 1.000 req/s, write amplification, opslagverhouding (TC4), beschikbaarheid en herstel. Mediaan, min en max over de herhalingen. |
 | **Ceph – kerncijfers PoC** | Clusterstatus, pools en hun schema, RGW per bewerking, OSD-latency, herstel (degraded/PG's), hosts. |
 | **SeaweedFS – kerncijfers PoC** | Master-leader, componenten, S3 p50/p99, filer (H4), volumeservers, under-replicated volumes, CPU/geheugen per component. |
+| **RustFS – kerncijfers PoC** | Schijven online/offline, schrijfquorum, EC-schema, capaciteit, S3 per methode/operatie/uitkomst, GET/PUT p50/p99, healing, hosts. |
+
+De PoC-dashboards worden gegenereerd: pas `grafana/generator/*.py` aan en draai `./grafana/generator/build.sh`.
 
 - **Per test**: `run-bench.sh` berekent na elke run de serverkant-gemiddelden over het meetvenster
   (zonder opwarmminuut) en pusht die. Het vergelijkingsdashboard zet die per test naast elkaar.
-  Gebruik dus voor beide systemen **dezelfde testnaam**.
-- **Annotaties**: elke run is een regio met als tags `system` en `testnaam`. De faseovergang heeft de tag `phase`.
+  Gebruik dus voor alle systemen **dezelfde testnaam**.
+- **Annotaties**: elke run is een regio met als tags `system` en `testnaam`.
   Klik een regio aan om in te zoomen op precies die run.
-- Latency aan serverkant is het **gemiddelde**: Ceph RGW heeft geen histogram. Percentielen (p99) komen uit warp/elbencho.
+- Latency aan serverkant is het **gemiddelde**: Ceph RGW heeft geen histogram. Percentielen (p99) komen uit warp.
+- Fouten: Ceph telt `rgw_failed_req`, SeaweedFS en RustFS HTTP 4xx/5xx. RustFS-requests zijn alleen S3-calls,
+  zonder het interne verkeer tussen de nodes.
 
 ## 3. Benchmarken
+
+### Alle S3-tests in één keer: `bench-rgw.sh`
+
+Draait de testmatrix uit §7.6–7.8 met warp: `put`, `get`, `mixed` (casusmix) en `tc6` (casusmix op 1.365 req/s),
+voor de grootteklassen K1–K4 (4 KiB, 64 KiB, 1 MiB, 16 MiB), met 5 herhalingen. De testnamen zijn voor alle
+systemen gelijk, zodat het vergelijkingsdashboard ze naast elkaar zet.
+
+```bash
+./scripts/bench-rgw.sh --install-warp                       # eenmalig: bouwt warp (MinIO levert geen binaries meer)
+./scripts/bench-rgw.sh ceph --dry-run                       # laat zien wat er gaat draaien
+./scripts/bench-rgw.sh ceph                                 # volledige matrix (lang: 3 tests x 4 klassen x 5 x 6 min)
+./scripts/bench-rgw.sh ceph --tests mixed --sizes K1,K2 --reps 1 --duration 2m   # snelle proefrun
+./scripts/bench-rgw.sh ceph --tests tc6 --sizes K2 --tc6-duration 30m            # TC6
+./scripts/bench-rgw.sh rustfs                               # zelfde matrix voor RustFS (en seaweedfs)
+```
+De casusmix staat standaard op GET 70 / HEAD 25 / PUT 4 / DELETE 1 (95% lezen). Pas die aan met
+`MIX_GET`, `MIX_HEAD`, `MIX_PUT` en `MIX_DELETE` en leg de keuze vast in tabel P.2.
+
+**Draai benchmarks op de loadgenerator in de VPC, niet op een laptop.** Vanaf een laptop meet je vooral
+de internetverbinding. Bij een proef was de GET-latency 51 ms bij de client tegenover 3 ms in RGW. Voor
+functionele tests (s3-tests, policies, lifecycle; fase A) maakt een laptop niet uit, maar dan moet poort
+8080 open voor je eigen IP en gaan de sleutels zonder TLS over internet.
+
+### Losse runs: `run-bench.sh`
 
 `run-bench.sh` leest `bench.env` (naast `scripts/`) automatisch in. Dat bestand is
 gemaakt door `setup-monitoring-vm.sh`. Op de monitoring-VM:
@@ -155,7 +184,5 @@ Elke run krijgt:
 
 Opties: `--rep N` (herhaling; elke herhaling blijft apart bewaard) en `--warmup SEC` (standaard 60 s niet meetellen).
 Piekt de CPU van de loadgenerator boven 90%, dan geeft het script een waarschuwing: markeer die run (§7.8).
-
-Bij fio (`--fio-json`) worden ook de throughput, IOPS en p50/p99/p99.9-latency gepusht en komen ze in de resultatentabel.
 
 De samenvatting van warp wordt niet automatisch geparsed: het outputformaat verschilt per warp-versie. Gebruik `warp analyze results/<bestand>.csv.zst` en bewaar de output.
