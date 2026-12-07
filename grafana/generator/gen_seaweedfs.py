@@ -34,7 +34,9 @@ d.add(stat("Objecten (S3)", tgt(f"system:s3_objects:sum{{{W}}}"), "short", color
 d.add(stat("Versie", tgt(f"count by (version) (SeaweedFS_build_info{{{W}}})", "{{version}}"), "none", color_mode="none", text_mode="name"), 4, 4)
 
 d.row("S3-gateway")
-s3 = comp("s3")
+# Geen component-filter: S3 draait in de filer en de relabel naar component=s3 is later toegevoegd,
+# dus oudere data heeft component=filer. De metricnaam (SeaweedFS_s3_*) is al eenduidig.
+s3 = W
 d.add(ts("S3-requests/s per bewerking", [tgt(f"sum by (type) (rate(SeaweedFS_s3_request_total{{{s3}}}[{RI}]))", "{{type}}"),
                                          tgt(f"sum(rate(SeaweedFS_s3_request_total{{{s3}}}[{RI}]))", "totaal")], "reqps",
          "HEAD valt onder GET. TC6: 1.365 req/s.", dashed_regex="^totaal$"), 8)
@@ -52,15 +54,22 @@ d.add(ts("S3-payload in/uit", [tgt(f"sum(rate(SeaweedFS_s3_bucket_traffic_receiv
                                tgt(f"sum(rate(SeaweedFS_s3_bucket_traffic_sent_bytes_total{{{s3}}}[{RI}]))", "uit")], "Bps"), 8)
 d.add(ts("Requests in behandeling", tgt(f"sum by (type) (SeaweedFS_s3_in_flight_requests{{{s3}}})", "{{type}}"), "none",
          "Groeit dit door, dan is de gateway verzadigd."), 8)
-d.add(ts("PUT-fasen p99", tgt(f"histogram_quantile(0.99, sum by (le, stage) (rate(SeaweedFS_s3_put_stage_seconds_bucket{{{s3}}}[{RI}])))", "{{stage}}"),
-         "s", "Waar een PUT zijn tijd kwijt is."), 8)
-d.add(ts("Lifecycle (TC5)", tgt(f"sum by (kind, outcome) (rate(SeaweedFS_s3_lifecycle_dispatch_total{{{s3}}}[5m])) * 60", "{{kind}} {{outcome}}"),
-         "none", "Acties per minuut. H3: geen transities, alleen expiratie."), 8)
+d.add(ts("Uploads in behandeling", [tgt(f"sum(SeaweedFS_s3_in_flight_upload_count{{{s3}}})", "uploads"),
+                                     tgt(f"sum(SeaweedFS_s3_in_flight_upload_bytes{{{s3}}})", "bytes")], "short",
+         "Lopende PUT-uploads (aantal en bytes). SeaweedFS 4.40 heeft geen PUT-fasenmetric.", dashed_regex="^bytes$"), 8)
+d.add(ts("Lifecycle / verwijderde objecten (TC5)", [
+    tgt(f"sum by (bucket) (increase(SeaweedFS_s3_deleted_objects{{{s3}}}[5m]))", "verwijderd {{bucket}} (5 min)"),
+    tgt(f"sum by (kind, outcome) (rate(SeaweedFS_s3_lifecycle_dispatch_total{{{s3}}}[5m])) * 60", "lifecycle {{kind}} {{outcome}} /min")],
+    "none", "H3: geen transities, alleen expiratie. De lifecycle-teller verschijnt pas zodra de lifecycle iets uitvoert."), 8)
 
 d.row("Filer (metadata, H4)")
 fl = comp("filer")
-d.add(ts("Filer-requests/s", tgt(f"sum by (type) (rate(SeaweedFS_filer_request_total{{{fl}}}[{RI}]))", "{{type}}"), "reqps"), 8)
-d.add(ts("Filer-latency p99", tgt(f"histogram_quantile(0.99, sum by (le, type) (rate(SeaweedFS_filer_request_seconds_bucket{{{fl}}}[{RI}])))", "{{type}}"), "s"), 8)
+# S3 draait ín de filer en praat direct met de filer-store: SeaweedFS_filer_request_* (HTTP-API van de
+# filer) blijft dan leeg. De filer-store-metrics (postgres2) laten de metadata-belasting wel zien.
+d.add(ts("Filer-store requests/s", tgt(f"sum by (store, type) (rate(SeaweedFS_filerStore_request_total{{{fl}}}[{RI}]))", "{{store}} {{type}}"),
+         "reqps", "Metadata-operaties op de filer-store (postgres2)."), 8)
+d.add(ts("Filer-store latency gemiddeld", tgt(f"sum by (store, type) (rate(SeaweedFS_filerStore_request_seconds_sum{{{fl}}}[{RI}])) / (sum by (store, type) (rate(SeaweedFS_filerStore_request_seconds_count{{{fl}}}[{RI}])) > 0)", "{{store}} {{type}}"),
+         "s"), 8)
 d.add(ts("Filer-store latency p99", tgt(f"histogram_quantile(0.99, sum by (le, store, type) (rate(SeaweedFS_filerStore_request_seconds_bucket{{{fl}}}[{RI}])))", "{{store}} {{type}}"),
          "s", "H4: LIST direct na schrijven hangt van de filer-opslag af."), 8)
 

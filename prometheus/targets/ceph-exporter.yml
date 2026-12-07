@@ -1,3 +1,10 @@
 # GEGENEREERD door scripts/gen-targets.sh uit hosts.md – niet met de hand aanpassen.
 # ceph-exporter op elke Ceph-node (per-daemon perf counters: OSD en RGW)
-[]
+- targets: ['172.31.46.179:9926']
+  labels: {system: ceph, instance: sue-poc-storage01}
+- targets: ['172.31.33.90:9926']
+  labels: {system: ceph, instance: sue-poc-storage02}
+- targets: ['172.31.33.88:9926']
+  labels: {system: ceph, instance: sue-poc-storage03}
+- targets: ['172.31.32.222:9926']
+  labels: {system: ceph, instance: sue-poc-storage04}

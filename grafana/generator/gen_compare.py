@@ -200,7 +200,8 @@ d.add(ts("RustFS: schijven offline en healing",
          "none", "RustFS heelt automatisch (scanner/heal). Tijd tot 0 = hersteltijd."), 8)
 d.add(ts("Herstelactiviteit",
          [tgt('sum(max by (pool_id) (ceph_pool_recovering_bytes_per_sec{system="ceph"}))', "ceph recovery bytes/s"),
-          tgt('sum(rate(SeaweedFS_volumeServer_ec_rebuild_total{system="seaweedfs"}[$__rate_interval]))', "seaweedfs EC-rebuilds/s")],
+          tgt('sum(rate(SeaweedFS_volumeServer_ec_rebuild_total{system="seaweedfs"}[$__rate_interval]))', "seaweedfs EC-rebuilds/s"),
+          tgt('max(sum by (instance) (rustfs_cluster_erasure_set_healing_drives_count{system="rustfs"}))', "rustfs schijven in healing")],
          "short", "Andere eenheden per systeem; kijk naar het verloop, niet naar de hoogte."), 8)
 d.add(stat("Fouten in de geselecteerde periode", tgt(f"sum by (system) (sum_over_time(system:s3_errors:rate30s{{{S}}}[$__range:30s])) * 30", "{{system}}"),
            "none", "Benadering uit de 30s-rates. Voor TC3/TC7 is de client-uitvoer leidend.", decimals=0, color_mode="value"), 8, 8)

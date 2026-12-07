@@ -1,3 +1,22 @@
 # GEGENEREERD door scripts/gen-targets.sh uit hosts.md – niet met de hand aanpassen.
-# SeaweedFS met -metricsPort: master 9324 (eerste 3), volume 9325 (alle), filer 9326 + s3 9327 (eerste)
-[]
+# SeaweedFS met -metricsPort: master 9324 (eerste 3), volume 9327 (alle), filer + s3 9326 (eerste 2), postgres_exporter 9187 (vierde)
+- targets: ['172.31.33.6:9324']
+  labels: {system: seaweedfs, instance: sue-poc-storage05, cluster: sue-poc, component: master}
+- targets: ['172.31.36.218:9324']
+  labels: {system: seaweedfs, instance: sue-poc-storage06, cluster: sue-poc, component: master}
+- targets: ['172.31.35.229:9324']
+  labels: {system: seaweedfs, instance: sue-poc-storage07, cluster: sue-poc, component: master}
+- targets: ['172.31.33.6:9327']
+  labels: {system: seaweedfs, instance: sue-poc-storage05, cluster: sue-poc, component: volume}
+- targets: ['172.31.36.218:9327']
+  labels: {system: seaweedfs, instance: sue-poc-storage06, cluster: sue-poc, component: volume}
+- targets: ['172.31.35.229:9327']
+  labels: {system: seaweedfs, instance: sue-poc-storage07, cluster: sue-poc, component: volume}
+- targets: ['172.31.36.197:9327']
+  labels: {system: seaweedfs, instance: sue-poc-storage08, cluster: sue-poc, component: volume}
+- targets: ['172.31.33.6:9326']
+  labels: {system: seaweedfs, instance: sue-poc-storage05, cluster: sue-poc, component: filer}
+- targets: ['172.31.36.218:9326']
+  labels: {system: seaweedfs, instance: sue-poc-storage06, cluster: sue-poc, component: filer}
+- targets: ['172.31.36.197:9187']
+  labels: {system: seaweedfs, instance: sue-poc-storage08, cluster: sue-poc, component: postgres}

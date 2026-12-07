@@ -1,0 +1,26 @@
+Er staan nu drie Python-scripts in checks/, één per systeem. Elk script haalt de metrics uit Prometheus en geeft per meetpunt een oordeel: OK, WAARSCHUWING, FOUT of INFO (een meetwaarde zonder norm). Ik heb ze alle drie gedraaid op de echte data van vanmiddag, en ook de JSON-uitvoer en de foutmelding als Prometheus onbereikbaar is getest. Ze gebruiken alleen standaard-Python, je hoeft niets te installeren.
+
+Welke scripts
+Script	Wat het controleert
+ceph_check.py	Ceph-gezondheid, monitors in quorum, OSD's up/in, PG's active+clean, degraded/unfound objecten, slow ops, capaciteit, RGW- en OSD-latency
+seaweedfs_check.py	Master-leader, bereikbaarheid van masters/volumes/filers, under-replicated volumes, read-only volumes, schrijf-/lees-/replicatiefouten, latency inclusief p99, filer-store (postgres)
+rustfs_check.py	Otel-collector, nodes die metrics sturen, schijven online/offline, lees- en schrijfquorum, healing, netwerkfouten, latency inclusief p99
+promcheck.py	Gedeelde code, plus de host-checks die voor alle drie gelijk zijn: CPU, I/O wait, drukste schijf, geheugen, loadgenerator-CPU, CPU-cores per 1.000 req/s en write-amplificatie
+Gebruik
+
+./checks/seaweedfs_check.py --van 14:00 --tot 15:30     # rond een benchmark
+./checks/rustfs_check.py                                # laatste uur, bv. vóór een benchmark
+./checks/ceph_check.py --laatste 6h --json > ceph.json
+Prestaties alleen onder belasting: latency, CPU en dergelijke worden alleen gemeten op momenten met S3-verkeer. Stille minuten drukken het gemiddelde dus niet.
+Exitcode: 0 is OK, 1 is waarschuwing, 2 is fout. Zo kun je een script vóór een benchmark draaien en stoppen als het cluster niet gezond is.
+Grenzen aanpassen: elke check is één regel in het script. Uitleg staat in checks/README.md.
+Wat de test op vanmiddag liet zien (14:00–15:35)
+SeaweedFS:
+De piek was 2.422 req/s, dus het TC6-doel van 1.365 is gehaald.
+Bijna geen fouten (hoogstens 0,1%).
+Write-amplificatie 2,65×.
+Waarschuwing: de drukste node kwam op 85,7% CPU.
+Waarschuwing: de opslagverhouding is 8,9×. Dat komt doordat de fysieke grootte na het verwijderen van objecten achterloopt tot SeaweedFS de ruimte opruimt (vacuum).
+Ceph en RustFS: beide gezond, maar in dit tijdvak was er geen S3-belasting op deze systemen. Daarom staan alle prestatiecijfers op INFO.
+Einde van de data: de data stopt om 15:33, toen de VM uitging. Het script meldt dat nu zelf. Zonder die melding stond er "1 van 4 nodes bereikbaar", wat misleidend was.
+De map scripts/ heb ik niet aangeraakt, zoals je vroeg.

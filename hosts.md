@@ -1,26 +1,26 @@
 # Hosts van de PoC
 
-Enige plek waar IP's staan. Formaat per regel: `naam: publiek-ip systeem`.
+Enige plek waar IP's staan. Formaat per regel: `naam: prive-ip systeem`.
 Onbekend IP: `?` (die host wordt overgeslagen).
 Na een wijziging (bv. nieuwe IP's na stop/start): `./scripts/gen-targets.sh` en de targets voor
 Prometheus, en het S3-endpoint in `<systeem>-s3.env`, zijn bijgewerkt.
 
-sue-poc-monitoring: 51.21.199.32 monitoring
+sue-poc-monitoring: 16.171.139.150 monitoring
 
-sue-poc-storage01: 56.228.32.142 ceph
-sue-poc-storage02: 16.171.40.75 ceph
-sue-poc-storage03: 51.21.199.20 ceph
-sue-poc-storage04: 16.171.5.170 ceph
+sue-poc-storage01: 172.31.46.179 ceph
+sue-poc-storage02: 172.31.33.90 ceph
+sue-poc-storage03: 172.31.33.88 ceph
+sue-poc-storage04: 172.31.32.222 ceph
 
-sue-poc-storage05: 13.62.99.46 seaweedfs
-sue-poc-storage06: 13.60.163.227 seaweedfs
-sue-poc-storage07: 51.21.195.166 seaweedfs
-sue-poc-storage08: 16.171.166.128 seaweedfs
+sue-poc-storage05: 172.31.33.6 seaweedfs
+sue-poc-storage06: 172.31.36.218 seaweedfs
+sue-poc-storage07: 172.31.35.229 seaweedfs
+sue-poc-storage08: 172.31.36.197 seaweedfs
 
-sue-poc-storage09: 13.60.162.118 rustfs
-sue-poc-storage10: 13.62.101.182 rustfs
-sue-poc-storage11: 16.171.22.143 rustfs
-sue-poc-storage12: 13.60.85.2 rustfs
+sue-poc-storage09: 172.31.37.91 rustfs
+sue-poc-storage10: 172.31.44.245 rustfs
+sue-poc-storage11: 172.31.46.163 rustfs
+sue-poc-storage12: 172.31.39.85 rustfs
 
 ## Notities
 

@@ -985,7 +985,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (type) (rate(SeaweedFS_s3_request_total{system=\"seaweedfs\", component=\"s3\"}[$__rate_interval]))",
+          "expr": "sum by (type) (rate(SeaweedFS_s3_request_total{system=\"seaweedfs\"}[$__rate_interval]))",
           "refId": "A",
           "legendFormat": "{{type}}",
           "range": true,
@@ -997,7 +997,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(SeaweedFS_s3_request_total{system=\"seaweedfs\", component=\"s3\"}[$__rate_interval]))",
+          "expr": "sum(rate(SeaweedFS_s3_request_total{system=\"seaweedfs\"}[$__rate_interval]))",
           "refId": "B",
           "legendFormat": "totaal",
           "range": true,
@@ -1215,7 +1215,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (code) (rate(SeaweedFS_s3_request_total{system=\"seaweedfs\", component=\"s3\"}[$__rate_interval]))",
+          "expr": "sum by (code) (rate(SeaweedFS_s3_request_total{system=\"seaweedfs\"}[$__rate_interval]))",
           "refId": "A",
           "legendFormat": "{{code}}",
           "range": true,
@@ -1411,7 +1411,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.5, sum by (le, type) (rate(SeaweedFS_s3_request_seconds_bucket{system=\"seaweedfs\", component=\"s3\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.5, sum by (le, type) (rate(SeaweedFS_s3_request_seconds_bucket{system=\"seaweedfs\"}[$__rate_interval])))",
           "refId": "A",
           "legendFormat": "{{type}} p50",
           "range": true,
@@ -1423,7 +1423,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (le, type) (rate(SeaweedFS_s3_request_seconds_bucket{system=\"seaweedfs\", component=\"s3\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.99, sum by (le, type) (rate(SeaweedFS_s3_request_seconds_bucket{system=\"seaweedfs\"}[$__rate_interval])))",
           "refId": "B",
           "legendFormat": "{{type}} p99",
           "range": true,
@@ -1641,7 +1641,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (type) (rate(SeaweedFS_s3_request_seconds_sum{system=\"seaweedfs\", component=\"s3\"}[$__rate_interval])) / (sum by (type) (rate(SeaweedFS_s3_request_seconds_count{system=\"seaweedfs\", component=\"s3\"}[$__rate_interval])) > 0)",
+          "expr": "sum by (type) (rate(SeaweedFS_s3_request_seconds_sum{system=\"seaweedfs\"}[$__rate_interval])) / (sum by (type) (rate(SeaweedFS_s3_request_seconds_count{system=\"seaweedfs\"}[$__rate_interval])) > 0)",
           "refId": "A",
           "legendFormat": "{{type}}",
           "range": true,
@@ -1837,7 +1837,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (le, type) (rate(SeaweedFS_s3_time_to_first_byte_millisecond_bucket{system=\"seaweedfs\", component=\"s3\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.99, sum by (le, type) (rate(SeaweedFS_s3_time_to_first_byte_millisecond_bucket{system=\"seaweedfs\"}[$__rate_interval])))",
           "refId": "A",
           "legendFormat": "{{type}}",
           "range": true,
@@ -2033,7 +2033,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(SeaweedFS_s3_bucket_traffic_received_bytes_total{system=\"seaweedfs\", component=\"s3\"}[$__rate_interval]))",
+          "expr": "sum(rate(SeaweedFS_s3_bucket_traffic_received_bytes_total{system=\"seaweedfs\"}[$__rate_interval]))",
           "refId": "A",
           "legendFormat": "in",
           "range": true,
@@ -2045,7 +2045,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(SeaweedFS_s3_bucket_traffic_sent_bytes_total{system=\"seaweedfs\", component=\"s3\"}[$__rate_interval]))",
+          "expr": "sum(rate(SeaweedFS_s3_bucket_traffic_sent_bytes_total{system=\"seaweedfs\"}[$__rate_interval]))",
           "refId": "B",
           "legendFormat": "uit",
           "range": true,
@@ -2241,7 +2241,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (type) (SeaweedFS_s3_in_flight_requests{system=\"seaweedfs\", component=\"s3\"})",
+          "expr": "sum by (type) (SeaweedFS_s3_in_flight_requests{system=\"seaweedfs\"})",
           "refId": "A",
           "legendFormat": "{{type}}",
           "range": true,
@@ -2425,8 +2425,8 @@
     },
     {
       "type": "timeseries",
-      "title": "PUT-fasen p99",
-      "description": "Waar een PUT zijn tijd kwijt is.",
+      "title": "Uploads in behandeling",
+      "description": "Lopende PUT-uploads (aantal en bytes). SeaweedFS 4.40 heeft geen PUT-fasenmetric.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -2437,9 +2437,21 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (le, stage) (rate(SeaweedFS_s3_put_stage_seconds_bucket{system=\"seaweedfs\", component=\"s3\"}[$__rate_interval])))",
+          "expr": "sum(SeaweedFS_s3_in_flight_upload_count{system=\"seaweedfs\"})",
           "refId": "A",
-          "legendFormat": "{{stage}}",
+          "legendFormat": "uploads",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(SeaweedFS_s3_in_flight_upload_bytes{system=\"seaweedfs\"})",
+          "refId": "B",
+          "legendFormat": "bytes",
           "range": true,
           "instant": false,
           "format": "time_series"
@@ -2447,7 +2459,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "s",
+          "unit": "short",
           "custom": {
             "drawStyle": "line",
             "lineWidth": 2,
@@ -2594,6 +2606,28 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^bytes$"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
           }
         ]
       },
@@ -2621,8 +2655,8 @@
     },
     {
       "type": "timeseries",
-      "title": "Lifecycle (TC5)",
-      "description": "Acties per minuut. H3: geen transities, alleen expiratie.",
+      "title": "Lifecycle / verwijderde objecten (TC5)",
+      "description": "H3: geen transities, alleen expiratie. De lifecycle-teller verschijnt pas zodra de lifecycle iets uitvoert.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -2633,9 +2667,21 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (kind, outcome) (rate(SeaweedFS_s3_lifecycle_dispatch_total{system=\"seaweedfs\", component=\"s3\"}[5m])) * 60",
+          "expr": "sum by (bucket) (increase(SeaweedFS_s3_deleted_objects{system=\"seaweedfs\"}[5m]))",
           "refId": "A",
-          "legendFormat": "{{kind}} {{outcome}}",
+          "legendFormat": "verwijderd {{bucket}} (5 min)",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (kind, outcome) (rate(SeaweedFS_s3_lifecycle_dispatch_total{system=\"seaweedfs\"}[5m])) * 60",
+          "refId": "B",
+          "legendFormat": "lifecycle {{kind}} {{outcome}} /min",
           "range": true,
           "instant": false,
           "format": "time_series"
@@ -2830,8 +2876,8 @@
     },
     {
       "type": "timeseries",
-      "title": "Filer-requests/s",
-      "description": "",
+      "title": "Filer-store requests/s",
+      "description": "Metadata-operaties op de filer-store (postgres2).",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -2842,9 +2888,9 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (type) (rate(SeaweedFS_filer_request_total{system=\"seaweedfs\", component=\"filer\"}[$__rate_interval]))",
+          "expr": "sum by (store, type) (rate(SeaweedFS_filerStore_request_total{system=\"seaweedfs\", component=\"filer\"}[$__rate_interval]))",
           "refId": "A",
-          "legendFormat": "{{type}}",
+          "legendFormat": "{{store}} {{type}}",
           "range": true,
           "instant": false,
           "format": "time_series"
@@ -3026,7 +3072,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Filer-latency p99",
+      "title": "Filer-store latency gemiddeld",
       "description": "",
       "datasource": {
         "type": "prometheus",
@@ -3038,9 +3084,9 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (le, type) (rate(SeaweedFS_filer_request_seconds_bucket{system=\"seaweedfs\", component=\"filer\"}[$__rate_interval])))",
+          "expr": "sum by (store, type) (rate(SeaweedFS_filerStore_request_seconds_sum{system=\"seaweedfs\", component=\"filer\"}[$__rate_interval])) / (sum by (store, type) (rate(SeaweedFS_filerStore_request_seconds_count{system=\"seaweedfs\", component=\"filer\"}[$__rate_interval])) > 0)",
           "refId": "A",
-          "legendFormat": "{{type}}",
+          "legendFormat": "{{store}} {{type}}",
           "range": true,
           "instant": false,
           "format": "time_series"

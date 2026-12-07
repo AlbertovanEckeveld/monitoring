@@ -7,7 +7,7 @@ set -euo pipefail
 G="$(cd "$(dirname "$0")" && pwd)"
 D="$G/../dashboards"
 cd "$G"
-python3 gen_compare.py   "$D/vergelijking/ceph-vs-seaweedfs.json"
+python3 gen_compare.py   "$D/vergelijking/storage-compare.json"
 python3 gen_ceph.py      "$D/ceph/poc-ceph.json"
 python3 gen_seaweedfs.py "$D/seaweedfs/poc-seaweedfs.json"
 mkdir -p "$D/rustfs"

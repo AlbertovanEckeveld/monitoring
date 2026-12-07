@@ -46,6 +46,12 @@ scrape_configs:
   - job_name: seaweedfs
     file_sd_configs:
       - files: [/etc/prometheus/targets/seaweedfs.yml]
+    metric_relabel_configs:
+      # S3 draait in de filer (weed filer -s3): S3-metrics krijgen component=s3 voor dashboards en rules.
+      - source_labels: [__name__]
+        regex: 'SeaweedFS_s3_.*'
+        target_label: component
+        replacement: s3
 
   # --- RustFS: pusht OTLP naar de otel-collector, die hier gescrapet wordt ---
   # host_name (uit OTEL_RESOURCE_ATTRIBUTES op de node) wordt 'instance', zodat het

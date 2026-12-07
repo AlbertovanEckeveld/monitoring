@@ -1,3 +1,6 @@
 # GEGENEREERD door scripts/gen-targets.sh uit hosts.md – niet met de hand aanpassen.
 # Ceph mgr/prometheus-module (actieve mgr levert data, standby een lege pagina). mgr's staan op de eerste twee Ceph-nodes.
-[]
+- targets: ['172.31.46.179:9283']
+  labels: {system: ceph, instance: sue-poc-storage01}
+- targets: ['172.31.33.90:9283']
+  labels: {system: ceph, instance: sue-poc-storage02}

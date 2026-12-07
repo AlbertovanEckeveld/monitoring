@@ -1,0 +1,31 @@
+# Hosts van de PoC
+
+Enige plek waar IP's staan. Formaat per regel: `naam: publiek-ip systeem`.
+Onbekend IP: `?` (die host wordt overgeslagen).
+Na een wijziging (bv. nieuwe IP's na stop/start): `./scripts/gen-targets.sh` en de targets voor
+Prometheus, en het S3-endpoint in `<systeem>-s3.env`, zijn bijgewerkt.
+
+sue-poc-monitoring: 16.171.139.150 monitoring
+
+sue-poc-storage01: 16.171.194.5 ceph
+sue-poc-storage02: 16.171.16.131 ceph
+sue-poc-storage03: 13.49.240.241 ceph
+sue-poc-storage04: 13.60.170.225 ceph
+
+sue-poc-storage05: 16.171.206.134 seaweedfs
+sue-poc-storage06: 16.192.62.83 seaweedfs
+sue-poc-storage07: 13.62.104.148 seaweedfs
+sue-poc-storage08: 51.20.185.130 seaweedfs
+
+sue-poc-storage09: 16.192.62.83 rustfs
+sue-poc-storage10: 13.62.104.148 rustfs
+sue-poc-storage11: 51.20.185.130 rustfs
+sue-poc-storage12: 13.60.193.161 rustfs
+
+## Notities
+
+```bash
+./scripts/bench-rgw.sh --install-warp
+./scripts/bench-rgw.sh ceph --tests mixed --sizes K1,K2 --reps 1 --duration 2m   # proefrun
+./scripts/bench-rgw.sh ceph         # volledige matrix
+```

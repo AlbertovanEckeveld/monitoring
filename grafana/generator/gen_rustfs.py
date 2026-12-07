@@ -14,7 +14,7 @@ d = Dash("poc-rustfs", "RustFS – kerncijfers PoC", ["storage-benchmark", "rust
 HTTP = f"rustfs_s3_http_requests_total{{{R}}}"
 
 d.row("Clusterstatus")
-d.add(stat("Nodes die metrics sturen", [tgt(f"count(count by (instance) (rustfs_s3_http_requests_total{{{R}}}) or count by (instance) (rustfs_system_process_resident_memory_bytes{{{R}}}))", "nodes")],
+d.add(stat("Nodes die metrics sturen", [tgt(f"count(count by (instance) (rustfs_http_server_requests_total{{{R}}}) or count by (instance) (rustfs_system_process_resident_memory_bytes{{{R}}}))", "nodes")],
            "none", "Aantal RustFS-nodes waarvan de laatste 5 min metrics binnenkwamen (via de otel-collector).", color_mode="none"), 4, 4)
 d.add(stat("Schijven online / totaal", [tgt(f"max(rustfs_cluster_health_drives_online_count{{{R}}})", "online"),
                                         tgt(f"max(rustfs_cluster_health_drives_count{{{R}}})", "totaal")], "none",
@@ -57,11 +57,11 @@ for op, m in [("GET", "rustfs_s3_get_object_duration_ms"), ("PUT", "rustfs_s3_pu
         "s", "In de vergelijking wordt het gemiddelde gebruikt (Ceph heeft geen histogram).", dashed_regex="^p99$"), 8)
 d.add(ts("S3-payload in/uit", [tgt(f"sum(rate(rustfs_s3_put_object_size_bytes_sum{{{R}}}[{RI}]))", "in (PUT)"),
                                tgt(f"sum(rate(rustfs_s3_get_object_size_bytes_sum{{{R}}}[{RI}]))", "uit (GET)")], "Bps"), 8)
-d.add(ts("PUT-fasen p95", tgt(f"histogram_quantile(0.95, sum by (le, stage) (rate(rustfs_s3_put_object_stage_duration_ms_bucket{{{R}}}[{RI}]))) / 1000", "{{stage}}"),
-         "s", "Waar een PUT zijn tijd kwijt is (erasure coding, schijven, quorum)."), 8)
+d.add(ts("GET-fasen p95", tgt(f'topk(8, histogram_quantile(0.95, sum by (le, stage) (rate(rustfs_io_get_object_stage_duration_seconds_bucket{{{R}, path="set_disk"}}[{RI}]))))', "{{stage}}"),
+         "s", "Waar een GET zijn tijd kwijt is (metadata, quorum, stripe-read, decode). RustFS heeft geen PUT-fasenmetric."), 8)
 d.add(ts("Requests in behandeling per node", tgt(f"sum by (instance) (rustfs_http_server_active_requests{{{R}}})", "{{instance}}"), "none",
          "Incl. intern verkeer. Groeit dit door, dan is de node verzadigd."), 8)
-d.add(ts("LIST-latency gemiddeld", tgt(f"sum(rate(rustfs_s3_list_objects_duration_ms_sum{{{R}}}[{RI}])) / 1000 / (sum(rate(rustfs_s3_list_objects_duration_ms_count{{{R}}}[{RI}])) > 0)", "LIST"),
+d.add(ts("LIST-latency gemiddeld", tgt(f"sum(rate(rustfs_s3_list_objects_gather_duration_ms_sum{{{R}}}[{RI}])) / 1000 / (sum(rate(rustfs_s3_list_objects_gather_duration_ms_count{{{R}}}[{RI}])) > 0)", "LIST"),
          "s", "H4: LIST direct na schrijven."), 8)
 
 d.row("Herstel en dataveiligheid (TC7, H6)")
@@ -73,7 +73,7 @@ d.add(ts("Healing", tgt(f"max(sum by (instance) (rustfs_cluster_erasure_set_heal
 d.add(ts("Quorum per erasure set", [tgt(f"min(rustfs_cluster_erasure_set_write_health{{{R}}})", "schrijven"),
                                     tgt(f"min(rustfs_cluster_erasure_set_read_health{{{R}}})", "lezen")], "none",
          "1 = quorum gehaald. TC7: lezen en schrijven blijven mogelijk bij uitval van één node.", max_=1), 8)
-d.add(ts("Retries tussen de nodes", tgt(f"sum(rate(rustfs_system_network_internode_operation_retries_total{{{R}}}[{RI}]))", "retries/s"), "ops",
+d.add(ts("Netwerkfouten naar schijven op andere nodes", tgt(f"sum by (instance) (rate(rustfs_drive_op_network_error_total{{{R}}}[{RI}]))", "{{instance}}"), "ops",
          "Stijgt bij netwerkproblemen of een trage/uitgevallen node."), 8)
 
 d.row("Resources per node (H1)")

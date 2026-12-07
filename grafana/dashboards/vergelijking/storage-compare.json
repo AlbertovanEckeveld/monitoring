@@ -7434,6 +7434,18 @@
           "range": true,
           "instant": false,
           "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(sum by (instance) (rustfs_cluster_erasure_set_healing_drives_count{system=\"rustfs\"}))",
+          "refId": "C",
+          "legendFormat": "rustfs schijven in healing",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
         }
       ],
       "fieldConfig": {

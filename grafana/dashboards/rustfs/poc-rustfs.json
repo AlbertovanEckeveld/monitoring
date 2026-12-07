@@ -111,7 +111,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "count(count by (instance) (rustfs_s3_http_requests_total{system=\"rustfs\"}) or count by (instance) (rustfs_system_process_resident_memory_bytes{system=\"rustfs\"}))",
+          "expr": "count(count by (instance) (rustfs_http_server_requests_total{system=\"rustfs\"}) or count by (instance) (rustfs_system_process_resident_memory_bytes{system=\"rustfs\"}))",
           "refId": "A",
           "legendFormat": "nodes",
           "range": true,
@@ -2133,8 +2133,8 @@
     },
     {
       "type": "timeseries",
-      "title": "PUT-fasen p95",
-      "description": "Waar een PUT zijn tijd kwijt is (erasure coding, schijven, quorum).",
+      "title": "GET-fasen p95",
+      "description": "Waar een GET zijn tijd kwijt is (metadata, quorum, stripe-read, decode). RustFS heeft geen PUT-fasenmetric.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -2145,7 +2145,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le, stage) (rate(rustfs_s3_put_object_stage_duration_ms_bucket{system=\"rustfs\"}[$__rate_interval]))) / 1000",
+          "expr": "topk(8, histogram_quantile(0.95, sum by (le, stage) (rate(rustfs_io_get_object_stage_duration_seconds_bucket{system=\"rustfs\", path=\"set_disk\"}[$__rate_interval]))))",
           "refId": "A",
           "legendFormat": "{{stage}}",
           "range": true,
@@ -2537,7 +2537,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(rustfs_s3_list_objects_duration_ms_sum{system=\"rustfs\"}[$__rate_interval])) / 1000 / (sum(rate(rustfs_s3_list_objects_duration_ms_count{system=\"rustfs\"}[$__rate_interval])) > 0)",
+          "expr": "sum(rate(rustfs_s3_list_objects_gather_duration_ms_sum{system=\"rustfs\"}[$__rate_interval])) / 1000 / (sum(rate(rustfs_s3_list_objects_gather_duration_ms_count{system=\"rustfs\"}[$__rate_interval])) > 0)",
           "refId": "A",
           "legendFormat": "LIST",
           "range": true,
@@ -3347,7 +3347,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Retries tussen de nodes",
+      "title": "Netwerkfouten naar schijven op andere nodes",
       "description": "Stijgt bij netwerkproblemen of een trage/uitgevallen node.",
       "datasource": {
         "type": "prometheus",
@@ -3359,9 +3359,9 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(rustfs_system_network_internode_operation_retries_total{system=\"rustfs\"}[$__rate_interval]))",
+          "expr": "sum by (instance) (rate(rustfs_drive_op_network_error_total{system=\"rustfs\"}[$__rate_interval]))",
           "refId": "A",
-          "legendFormat": "retries/s",
+          "legendFormat": "{{instance}}",
           "range": true,
           "instant": false,
           "format": "time_series"
