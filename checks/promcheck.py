@@ -328,7 +328,7 @@ def run(system, title, load_expr, checks, rate_window="1m", default_nodes=4, arg
                f"  %(prog)s --van '2026-12-07 14:00' --tot '2026-12-07 15:45'\n"
                f"  %(prog)s --van 14:00 --tot 15:45 --json > {system}.json\n\n"
                "Exitcode: 0 = alles OK/INFO, 1 = waarschuwing, 2 = fout, 3 = Prometheus-fout.")
-    ap.add_argument("--prom", default=os.environ.get("PROM_URL", "http://localhost:9090"), help="Prometheus-URL (of PROM_URL)")
+    ap.add_argument("--prom", default=os.environ.get("PROM_URL", "http://16.171.182.87:9090"), help="Prometheus-URL (of PROM_URL)")
     ap.add_argument("--laatste", default="1h", help="tijdvak tot --tot, bv. 30m, 6h, 1d (standaard 1h)")
     ap.add_argument("--van", help="begin van het tijdvak, 'YYYY-MM-DD HH:MM' of 'HH:MM' (vandaag)")
     ap.add_argument("--tot", default="now", help="einde van het tijdvak (standaard nu)")

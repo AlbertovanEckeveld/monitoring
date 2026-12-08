@@ -1,5 +1,6 @@
 .env
 results/*
 !results/.gitkeep
+!results/ceph-test1.html
 bench.env
 __pycache__/

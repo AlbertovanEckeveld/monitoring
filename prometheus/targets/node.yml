@@ -12,3 +12,8 @@
   labels:
     system: loadgen
     instance: sue-poc-monitoring
+
+- targets: ['172.31.46.212:9100']
+  labels:
+    system: loadgen
+    instance: sue-poc-loadgen-seaweedfs
