@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RustFS – controle (storage09-12)</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--fg:#1d2330;--muted:#677084;--line:#e4e7ec;--row:#fafbfc;
+--ok:#1a7f4b;--ok-bg:#e3f5eb;--info:#2f5fb3;--info-bg:#e6eefb;--warn:#9a5b00;--warn-bg:#fff1d6;--err:#b42318;--err-bg:#fde5e3;}
+@media (prefers-color-scheme:dark){:root{--bg:#13161c;--card:#1c2029;--fg:#e6e9ef;--muted:#9099ab;--line:#2c3240;--row:#20252f;
+--ok:#5fd39a;--ok-bg:#16352a;--info:#8db4f5;--info-bg:#1b2a45;--warn:#f3bd5a;--warn-bg:#3a2c12;--err:#ff8a80;--err-bg:#43201f;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:32px 24px 64px}
+header{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;justify-content:space-between;margin-bottom:24px}
+h1{font-size:26px;margin:0 0 10px;letter-spacing:-.01em}
+dl.meta{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0;color:var(--muted)}
+dl.meta dt{font-weight:600} dl.meta dd{margin:0;color:var(--fg)} dl.meta a{color:inherit}
+.verdict{border-radius:14px;padding:16px 26px;text-align:center;min-width:180px}
+.verdict small{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;opacity:.8}
+.verdict b{font-size:30px;letter-spacing:.02em}
+.verdict.ok{background:var(--ok-bg);color:var(--ok)} .verdict.warn{background:var(--warn-bg);color:var(--warn)} .verdict.err{background:var(--err-bg);color:var(--err)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.tile{background:var(--card);border:1px solid var(--line);border-left:5px solid;border-radius:10px;padding:12px 16px}
+.tile b{display:block;font-size:28px;font-variant-numeric:tabular-nums;line-height:1.2} .tile span{color:var(--muted)}
+.tile.ok{border-left-color:var(--ok)} .tile.ok b{color:var(--ok)} .tile.warn{border-left-color:var(--warn)} .tile.warn b{color:var(--warn)}
+.tile.err{border-left-color:var(--err)} .tile.err b{color:var(--err)} .tile.info{border-left-color:var(--info)} .tile.info b{color:var(--info)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:18px;overflow:hidden}
+.card h2{font-size:16px;margin:0;padding:12px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.card h2 .dot{width:10px;height:10px;border-radius:50%}
+.dot.ok{background:var(--ok)} .dot.warn{background:var(--warn)} .dot.err{background:var(--err)}
+.card h2 .n{margin-left:auto;font-weight:400;color:var(--muted);font-size:13px}
+.attn{border-color:var(--err);} .attn h2{background:var(--err-bg);color:var(--err)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;padding:8px 18px;background:var(--row)}
+td{padding:9px 18px;border-top:1px solid var(--line);vertical-align:top}
+td.st{width:130px} td.name{width:32%;font-weight:500}
+td.val,th.val{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600;width:120px}
+td.rng{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums;width:190px}
+td.note{color:var(--muted)} td.sec{color:var(--muted);width:200px}
+tr.FOUT td{background:var(--err-bg)} tr.WAARSCHUWING td{background:var(--warn-bg)}
+tr.FOUT td.val{color:var(--err)} tr.WAARSCHUWING td.val{color:var(--warn)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px}
+.pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.info{background:var(--info-bg);color:var(--info)}
+.pill.warn{background:var(--warn-bg);color:var(--warn);outline:1px solid currentColor} .pill.err{background:var(--err-bg);color:var(--err);outline:1px solid currentColor}
+.bar{display:flex;justify-content:space-between;align-items:center;margin:28px 0 12px}
+.bar h3{margin:0;font-size:18px}
+.filter button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:5px 12px;cursor:pointer}
+.filter button:first-child{border-radius:8px 0 0 8px} .filter button:last-child{border-radius:0 8px 8px 0}
+.filter button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+body.issues-only tr.OK, body.issues-only tr.INFO{display:none} body.issues-only .card.clean{display:none}
+details{margin-top:28px} summary{cursor:pointer;color:var(--muted)}
+pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;overflow:auto;font-size:12px}
+@media (max-width:760px){.tiles{grid-template-columns:repeat(2,1fr)} td.rng,th.rng,td.sec,th.sec{display:none} td.name{width:auto}}
+@media print{body{background:#fff} .filter,details{display:none} .card{break-inside:avoid}}
+.ctx{border-color:var(--info)} .ctx h2{background:var(--info-bg);color:var(--info)} .ctx p{margin:0;padding:14px 18px}
+</style>
+</head><body><main>
+<header><div><h1>RustFS – controle (storage09-12)</h1><dl class="meta">
+<dt>Tijdvak</dt><dd>2026-12-08 12:00 – 2026-12-08 15:20 (Europe/Amsterdam)</dd>
+<dt>Belast</dt><dd>27 min met &gt; 1 req/s (piek 595 req/s)</dd>
+<dt>Prometheus</dt><dd><a href="http://16.171.182.87:9090">http://16.171.182.87:9090</a></dd>
+</dl></div><div class="verdict err"><small>Eindoordeel</small><b>Fout</b><small>3 waarschuwingen, 1 fout</small></div></header>
+<div class="tiles"><div class="tile ok"><b>17</b><span>OK</span></div><div class="tile warn"><b>3</b><span>Waarschuwing</span></div><div class="tile err"><b>1</b><span>Fout</span></div><div class="tile info"><b>15</b><span>Info</span></div></div>
+<section class="card attn"><h2>Aandachtspunten<span class="n">4 controles</span></h2><table><thead><tr><th>Status</th><th>Controle</th><th class="sec">Onderdeel</th><th class="val">Waarde</th><th>Toelichting</th></tr></thead><tbody>
+<tr class="WAARSCHUWING"><td class="st"><span class="pill warn">Waarschuwing</span></td><td class="name">Opslagverhouding ruw / logisch</td><td class="sec">Capaciteit (TC4)</td><td class="val">5,63×</td><td class="note">bereik 3,64× – 58,07×; verwacht ≈ (data + pariteit) / data, EC:4 op 8 schijven ≈ 2; pas zinvol boven 100 MB</td></tr>
+<tr class="FOUT"><td class="st"><span class="pill err">Fout</span></td><td class="name">CPU drukste node (max)</td><td class="sec">Resources onder belasting</td><td class="val">99,6%</td><td class="note">bereik 4,4% – 99,6%; &gt; 85%: CPU wordt de bottleneck</td></tr>
+<tr class="WAARSCHUWING"><td class="st"><span class="pill warn">Waarschuwing</span></td><td class="name">I/O wait (gemiddeld)</td><td class="sec">Resources onder belasting</td><td class="val">10,0%</td><td class="note">bereik 0,1% – 30,1%</td></tr>
+<tr class="WAARSCHUWING"><td class="st"><span class="pill warn">Waarschuwing</span></td><td class="name">Write-amplificatie (schijf / S3-payload in)</td><td class="sec">Efficiëntie (H1)</td><td class="val">10,87×</td><td class="note">bereik 2,89× – 60,08×; verwacht volgens EC-pariteit, EC:4 op 8 schijven ≈ 2; alleen bij &gt; 1 MB/s schrijfbelasting</td></tr>
+</tbody></table></section>
+<div class="bar"><h3>Alle controles</h3><div class="filter"><button class="on" data-f="all">Alles</button><button data-f="issues">Alleen afwijkingen</button></div></div>
+<section class="card clean"><h2><span class="dot ok"></span>Gezondheid<span class="n">9 controles</span></h2>
+<table><thead><tr><th>Status</th><th>Controle</th><th class="val">Waarde</th><th class="rng">Bereik in tijdvak</th><th>Toelichting</th></tr></thead><tbody>
+<tr class="OK"><td class="st"><span class="pill ok">OK</span></td><td class="name">Otel-collector bereikbaar</td><td class="val">1</td><td class="rng"></td><td class="note">alle RustFS-metrics lopen via de collector</td></tr>
+<tr class="OK"><td class="st"><span class="pill ok">OK</span></td><td class="name">Nodes die metrics sturen</td><td class="val">4</td><td class="rng"></td><td class="note">verwacht 4</td></tr>
+<tr class="OK"><td class="st"><span class="pill ok">OK</span></td><td class="name">Schijven online</td><td class="val">100,0%</td><td class="rng"></td><td class="note"></td></tr>
+<tr class="OK"><td class="st"><span class="pill ok">OK</span></td><td class="name">Schijven offline</td><td class="val">0</td><td class="rng"></td><td class="note">bij uitval van een node gaan al zijn schijven offline</td></tr>
+<tr class="OK"><td class="st"><span class="pill ok">OK</span></td><td class="name">Schrijfquorum (alle erasure sets)</td><td class="val">1</td><td class="rng"></td><td class="note">0 = er zijn sets waarin niet geschreven kan worden</td></tr>
+<tr class="OK"><td class="st"><span class="pill ok">OK</span></td><td class="name">Leesquorum (alle erasure sets)</td><td class="val">1</td><td class="rng"></td><td class="note"></td></tr>
+<tr class="OK"><td class="st"><span class="pill ok">OK</span></td><td class="name">Schijven in healing</td><td class="val">0</td><td class="rng"></td><td class="note">RustFS heelt automatisch; tijd tot 0 = hersteltijd</td></tr>
+<tr class="OK"><td class="st"><span class="pill ok">OK</span></td><td class="name">Storage-nodes bereikbaar (node_exporter)</td><td class="val">4</td><td class="rng"></td><td class="note">verwacht 4</td></tr>
+<tr class="OK"><td class="st"><span class="pill ok">OK</span></td><td class="name">Nodes die niet bereikbaar zijn</td><td class="val">geen</td><td class="rng"></td><td class="note"></td></tr>
+</tbody></table></section>
+<section class="card clean"><h2><span class="dot ok"></span>Fouten en herstel in het tijdvak (TC7, H6)<span class="n">3 controles</span></h2>
+<table><thead><tr><th>Status</th><th>Controle</th><th class="val">Waarde</th><th class="rng">Bereik in tijdvak</th><th>Toelichting</th></tr></thead><tbody>
+<tr class="OK"><td class="st"><span class="pill ok">OK</span></td><td class="name">Netwerkfouten naar schijven op andere nodes</td><td class="val">0</td><td class="rng"></td><td class="note"></td></tr>
+<tr class="INFO"><td class="st"><span class="pill info">Info</span></td><td class="name">Schijven offline (max in tijdvak)</td><td class="val">0</td><td class="rng"></td><td class="note"></td></tr>
+<tr class="OK"><td class="st"><span class="pill ok">OK</span></td><td class="name">Schrijfquorum (slechtste moment)</td><td class="val">1</td><td class="rng"></td><td class="note">TC7: moet 1 blijven bij uitval van één node</td></tr>
+</tbody></table></section>
+<section class="card"><h2><span class="dot warn"></span>Capaciteit (TC4)<span class="n">3 controles</span></h2>
+<table><thead><tr><th>Status</th><th>Controle</th><th class="val">Waarde</th><th class="rng">Bereik in tijdvak</th><th>Toelichting</th></tr></thead><tbody>
+<tr class="OK"><td class="st"><span class="pill ok">OK</span></td><td class="name">Ruwe capaciteit gebruikt</td><td class="val">6,7%</td><td class="rng">6,7% – 9,2%</td><td class="note"></td></tr>
+<tr class="INFO"><td class="st"><span class="pill info">Info</span></td><td class="name">Logisch opgeslagen</td><td class="val">50,1 KiB</td><td class="rng">50,1 KiB – 2,1 GiB</td><td class="note">bijgewerkt door de scanner, met vertraging</td></tr>
+<tr class="WAARSCHUWING"><td class="st"><span class="pill warn">Waarschuwing</span></td><td class="name">Opslagverhouding ruw / logisch</td><td class="val">5,63×</td><td class="rng">3,64× – 58,07×</td><td class="note">verwacht ≈ (data + pariteit) / data, EC:4 op 8 schijven ≈ 2; pas zinvol boven 100 MB</td></tr>
+</tbody></table></section>
+<section class="card clean"><h2><span class="dot ok"></span>S3-prestaties onder belasting<span class="n">12 controles</span></h2>
+<table><thead><tr><th>Status</th><th>Controle</th><th class="val">Waarde</th><th class="rng">Bereik in tijdvak</th><th>Toelichting</th></tr></thead><tbody>
+<tr class="INFO"><td class="st"><span class="pill info">Info</span></td><td class="name">Requests/s (gemiddeld)</td><td class="val">211 req/s</td><td class="rng">3,00 req/s – 595 req/s</td><td class="note"></td></tr>
+<tr class="INFO"><td class="st"><span class="pill info">Info</span></td><td class="name">Requests/s (piek)</td><td class="val">595 req/s</td><td class="rng">3,00 req/s – 595 req/s</td><td class="note">TC6-doel 1.365 req/s</td></tr>
+<tr class="OK"><td class="st"><span class="pill ok">OK</span></td><td class="name">Foutpercentage (gemiddeld)</td><td class="val">0,0%</td><td class="rng">0,0% – 0,3%</td><td class="note">4xx/5xx; ook 404&#x27;s tellen mee, controleer de client-uitvoer</td></tr>
+<tr class="OK"><td class="st"><span class="pill ok">OK</span></td><td class="name">Foutpercentage (slechtste moment)</td><td class="val">0,3%</td><td class="rng">0,0% – 0,3%</td><td class="note"></td></tr>
+<tr class="INFO"><td class="st"><span class="pill info">Info</span></td><td class="name">GET-latency gemiddeld (server)</td><td class="val">81,4 ms</td><td class="rng">40,7 ms – 140,0 ms</td><td class="note"></td></tr>
+<tr class="INFO"><td class="st"><span class="pill info">Info</span></td><td class="name">PUT-latency gemiddeld (server)</td><td class="val">411,6 ms</td><td class="rng">192,6 ms – 906,7 ms</td><td class="note"></td></tr>
+<tr class="INFO"><td class="st"><span class="pill info">Info</span></td><td class="name">LIST-latency gemiddeld (server)</td><td class="val">35,5 ms</td><td class="rng">8,5 ms – 91,5 ms</td><td class="note"></td></tr>
+<tr class="INFO"><td class="st"><span class="pill info">Info</span></td><td class="name">GET-latency p99 (server, max)</td><td class="val">249,9 ms</td><td class="rng">72,2 ms – 249,9 ms</td><td class="note"></td></tr>
+<tr class="INFO"><td class="st"><span class="pill info">Info</span></td><td class="name">PUT-latency p99 (server, max)</td><td class="val">2,41 s</td><td class="rng">248,5 ms – 2,41 s</td><td class="note"></td></tr>
+<tr class="INFO"><td class="st"><span class="pill info">Info</span></td><td class="name">S3-payload in (gemiddeld)</td><td class="val">3,6 MiB/s</td><td class="rng">0,0 B/s – 18,7 MiB/s</td><td class="note"></td></tr>
+<tr class="INFO"><td class="st"><span class="pill info">Info</span></td><td class="name">S3-payload uit (gemiddeld)</td><td class="val">33,6 MiB/s</td><td class="rng">0,0 B/s – 145,8 MiB/s</td><td class="note"></td></tr>
+<tr class="INFO"><td class="st"><span class="pill info">Info</span></td><td class="name">Requests in behandeling, drukste node (max)</td><td class="val">41</td><td class="rng">0 – 41</td><td class="note">incl. intern verkeer tussen de nodes</td></tr>
+</tbody></table></section>
+<section class="card"><h2><span class="dot err"></span>Resources onder belasting<span class="n">6 controles</span></h2>
+<table><thead><tr><th>Status</th><th>Controle</th><th class="val">Waarde</th><th class="rng">Bereik in tijdvak</th><th>Toelichting</th></tr></thead><tbody>
+<tr class="FOUT"><td class="st"><span class="pill err">Fout</span></td><td class="name">CPU drukste node (max)</td><td class="val">99,6%</td><td class="rng">4,4% – 99,6%</td><td class="note">&gt; 85%: CPU wordt de bottleneck</td></tr>
+<tr class="INFO"><td class="st"><span class="pill info">Info</span></td><td class="name">CPU-cores in gebruik (som, gemiddeld)</td><td class="val">3,58 cores</td><td class="rng">0,29 cores – 4,29 cores</td><td class="note"></td></tr>
+<tr class="WAARSCHUWING"><td class="st"><span class="pill warn">Waarschuwing</span></td><td class="name">I/O wait (gemiddeld)</td><td class="val">10,0%</td><td class="rng">0,1% – 30,1%</td><td class="note"></td></tr>
+<tr class="OK"><td class="st"><span class="pill ok">OK</span></td><td class="name">Drukste schijf (io-utilisatie, max)</td><td class="val">63,2%</td><td class="rng">0,2% – 63,2%</td><td class="note">dicht bij 100% = schijf is de bottleneck (gp3: 3.000 IOPS / 125 MiB/s)</td></tr>
+<tr class="OK"><td class="st"><span class="pill ok">OK</span></td><td class="name">Geheugen drukste node (max)</td><td class="val">14,2%</td><td class="rng">10,2% – 14,2%</td><td class="note"></td></tr>
+<tr class="INFO"><td class="st"><span class="pill info">Info</span></td><td class="name">Geheugen in gebruik (som, gemiddeld)</td><td class="val">3,2 GiB</td><td class="rng">3,0 GiB – 3,4 GiB</td><td class="note"></td></tr>
+</tbody></table></section>
+<section class="card clean"><h2><span class="dot ok"></span>Meetkwaliteit<span class="n">1 controle</span></h2>
+<table><thead><tr><th>Status</th><th>Controle</th><th class="val">Waarde</th><th class="rng">Bereik in tijdvak</th><th>Toelichting</th></tr></thead><tbody>
+<tr class="OK"><td class="st"><span class="pill ok">OK</span></td><td class="name">Loadgenerator-CPU (max)</td><td class="val">39,9%</td><td class="rng">11,0% – 39,9%</td><td class="note">&gt; 90%: je meet de loadgenerator, niet het opslagsysteem (§7.8)</td></tr>
+</tbody></table></section>
+<section class="card"><h2><span class="dot warn"></span>Efficiëntie (H1)<span class="n">2 controles</span></h2>
+<table><thead><tr><th>Status</th><th>Controle</th><th class="val">Waarde</th><th class="rng">Bereik in tijdvak</th><th>Toelichting</th></tr></thead><tbody>
+<tr class="INFO"><td class="st"><span class="pill info">Info</span></td><td class="name">CPU-cores per 1.000 req/s</td><td class="val">41,52</td><td class="rng">5,98 – 257,39</td><td class="note">lager = zuiniger; alleen boven 10 req/s</td></tr>
+<tr class="WAARSCHUWING"><td class="st"><span class="pill warn">Waarschuwing</span></td><td class="name">Write-amplificatie (schijf / S3-payload in)</td><td class="val">10,87×</td><td class="rng">2,89× – 60,08×</td><td class="note">verwacht volgens EC-pariteit, EC:4 op 8 schijven ≈ 2; alleen bij &gt; 1 MB/s schrijfbelasting</td></tr>
+</tbody></table></section>
+<details><summary>Ruwe uitvoer van promcheck</summary><pre>RustFS – controle (storage09-12)
+================================
+Tijdvak          2026-12-08 12:00 – 2026-12-08 15:20 (Europe/Amsterdam)
+Belast           27 min met &gt; 1 req/s (piek 595 req/s)
+Prometheus       http://16.171.182.87:9090
+
+Gezondheid
+----------
+  OK           Otel-collector bereikbaar                                   1  alle RustFS-metrics lopen via de collector
+  OK           Nodes die metrics sturen                                    4  verwacht 4
+  OK           Schijven online                                        100,0%  
+  OK           Schijven offline                                            0  bij uitval van een node gaan al zijn schijven offline
+  OK           Schrijfquorum (alle erasure sets)                           1  0 = er zijn sets waarin niet geschreven kan worden
+  OK           Leesquorum (alle erasure sets)                              1  
+  OK           Schijven in healing                                         0  RustFS heelt automatisch; tijd tot 0 = hersteltijd
+  OK           Storage-nodes bereikbaar (node_exporter)                    4  verwacht 4
+  OK           Nodes die niet bereikbaar zijn                           geen  
+
+Fouten en herstel in het tijdvak (TC7, H6)
+------------------------------------------
+  OK           Netwerkfouten naar schijven op andere nodes                 0  
+  INFO         Schijven offline (max in tijdvak)                           0  
+  OK           Schrijfquorum (slechtste moment)                            1  TC7: moet 1 blijven bij uitval van één node
+
+Capaciteit (TC4)
+----------------
+  OK           Ruwe capaciteit gebruikt                                 6,7%  bereik 6,7% – 9,2%
+  INFO         Logisch opgeslagen                                   50,1 KiB  bereik 50,1 KiB – 2,1 GiB; bijgewerkt door de scanner, met vertraging
+  WAARSCHUWING Opslagverhouding ruw / logisch                          5,63×  bereik 3,64× – 58,07×; verwacht ≈ (data + pariteit) / data, EC:4 op 8 schijven ≈ 2; pas zinvol boven 100 MB
+
+S3-prestaties onder belasting
+-----------------------------
+  INFO         Requests/s (gemiddeld)                              211 req/s  bereik 3,00 req/s – 595 req/s
+  INFO         Requests/s (piek)                                   595 req/s  bereik 3,00 req/s – 595 req/s; TC6-doel 1.365 req/s
+  OK           Foutpercentage (gemiddeld)                               0,0%  bereik 0,0% – 0,3%; 4xx/5xx; ook 404&#x27;s tellen mee, controleer de client-uitvoer
+  OK           Foutpercentage (slechtste moment)                        0,3%  bereik 0,0% – 0,3%
+  INFO         GET-latency gemiddeld (server)                        81,4 ms  bereik 40,7 ms – 140,0 ms
+  INFO         PUT-latency gemiddeld (server)                       411,6 ms  bereik 192,6 ms – 906,7 ms
+  INFO         LIST-latency gemiddeld (server)                       35,5 ms  bereik 8,5 ms – 91,5 ms
+  INFO         GET-latency p99 (server, max)                        249,9 ms  bereik 72,2 ms – 249,9 ms
+  INFO         PUT-latency p99 (server, max)                          2,41 s  bereik 248,5 ms – 2,41 s
+  INFO         S3-payload in (gemiddeld)                           3,6 MiB/s  bereik 0,0 B/s – 18,7 MiB/s
+  INFO         S3-payload uit (gemiddeld)                         33,6 MiB/s  bereik 0,0 B/s – 145,8 MiB/s
+  INFO         Requests in behandeling, drukste node (max)                41  bereik 0 – 41; incl. intern verkeer tussen de nodes
+
+Resources onder belasting
+-------------------------
+  FOUT         CPU drukste node (max)                                  99,6%  bereik 4,4% – 99,6%; &gt; 85%: CPU wordt de bottleneck
+  INFO         CPU-cores in gebruik (som, gemiddeld)              3,58 cores  bereik 0,29 cores – 4,29 cores
+  WAARSCHUWING I/O wait (gemiddeld)                                    10,0%  bereik 0,1% – 30,1%
+  OK           Drukste schijf (io-utilisatie, max)                     63,2%  bereik 0,2% – 63,2%; dicht bij 100% = schijf is de bottleneck (gp3: 3.000 IOPS / 125 MiB/s)
+  OK           Geheugen drukste node (max)                             14,2%  bereik 10,2% – 14,2%
+  INFO         Geheugen in gebruik (som, gemiddeld)                  3,2 GiB  bereik 3,0 GiB – 3,4 GiB
+
+Meetkwaliteit
+-------------
+  OK           Loadgenerator-CPU (max)                                 39,9%  bereik 11,0% – 39,9%; &gt; 90%: je meet de loadgenerator, niet het opslagsysteem (§7.8)
+
+Efficiëntie (H1)
+----------------
+  INFO         CPU-cores per 1.000 req/s                               41,52  bereik 5,98 – 257,39; lager = zuiniger; alleen boven 10 req/s
+  WAARSCHUWING Write-amplificatie (schijf / S3-payload in)            10,87×  bereik 2,89× – 60,08×; verwacht volgens EC-pariteit, EC:4 op 8 schijven ≈ 2; alleen bij &gt; 1 MB/s schrijfbelasting
+
+Totaal: 17 OK, 3 WAARSCHUWING, 1 FOUT, 15 INFO  -&gt;  FOUT</pre></details>
+<script>
+document.querySelectorAll('.filter button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.filter button').forEach(x=>x.classList.toggle('on',x===b));
+ document.body.classList.toggle('issues-only',b.dataset.f==='issues');});
+</script></main></body></html>
