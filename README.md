@@ -163,6 +163,18 @@ de internetverbinding. Bij een proef was de GET-latency 51 ms bij de client tege
 functionele tests (s3-tests, policies, lifecycle; fase A) maakt een laptop niet uit, maar dan moet poort
 8080 open voor je eigen IP en gaan de sleutels zonder TLS over internet.
 
+### Even belasting: `loadgen/`
+
+Om de dashboards en checks te vullen, niet als officiële meting: ~15 minuten afwisselende S3-belasting.
+```bash
+./loadgen/ceph.sh                     # of seaweedfs.sh / rustfs.sh
+./loadgen/rustfs.sh --duur 30m --concurrent 64
+nohup ./loadgen/seaweedfs.sh > /dev/null 2>&1 &    # op de achtergrond, log staat in results/
+```
+Fasen: put 64KiB → get 64KiB → casusmix 1MiB → casusmix 4KiB op 1.365 req/s. Leest `<systeem>-s3.env`
+(zonder `S3_ENDPOINT` worden de nodes uit `hosts.md` gebruikt) en schrijft in bucket `loadgen-<systeem>`.
+Met `bench.env` krijgt elke fase een annotatie in Grafana. Aan het eind staat de bijbehorende `checks/`-aanroep.
+
 ### Losse runs: `run-bench.sh`
 
 `run-bench.sh` leest `bench.env` (naast `scripts/`) automatisch in. Dat bestand is
