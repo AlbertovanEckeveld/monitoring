@@ -1,6 +1,8 @@
 .env
 results/*
 !results/.gitkeep
-!results/ceph-test1.html
+!results/ceph-test.html
+!results/seaweedfs-test.html
+!results/rustfs-test.html
 bench.env
 __pycache__/
